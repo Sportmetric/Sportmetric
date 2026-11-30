@@ -1,0 +1,305 @@
+/**
+ * ALL TEXT OF THE ENGLISH PAGE.
+ * Change any sentence here, save, and the page updates. Keep the quotes "..." around texts.
+ * The Greek text is in el.ts and has exactly the same structure.
+ */
+export const en = {
+  lang: "en",
+  meta: {
+    title: "Smartglasses for Hotels & Resorts | Innometrics",
+    description:
+      "Rent Innometrics smartglasses for your guests: hands-free photos and video, music and an AI assistant, branded with your hotel's logo. For resorts and boutique hotels in Greece, Dubai and the Maldives.",
+  },
+  nav: {
+    how: "How it works",
+    benefits: "Benefits",
+    useCases: "Experiences",
+    packages: "Packages",
+    demo: "Try it",
+    faq: "FAQ",
+    cta: "Request a quote",
+    switchLabel: "ΕΛ",
+    switchHref: "/el",
+    switchTitle: "Ελληνικά",
+  },
+  hero: {
+    eyebrow: "Innometrics for Hospitality",
+    title: "Give your guests a new way to experience your destination",
+    subtitle:
+      "Smartglasses with camera, open-ear audio and an AI assistant — rented from your front desk, branded with your logo. Guests capture every moment hands-free, and share it with your hotel tagged.",
+    primary: "Request a quote",
+    secondary: "Book a demo call",
+    imageAlt: "Guest wearing Innometrics smartglasses at a luxury resort",
+    badges: ["Hands-free photo & video", "Music & calls", "AI assistant"],
+  },
+  how: {
+    eyebrow: "How it works",
+    title: "Live in three simple steps",
+    steps: [
+      {
+        title: "Choose your package",
+        text: "Starter, Resort or Premium — sized to your rooms, your season and the experiences you offer.",
+        image: "/images/step-1-choose-package.jpg",
+        alt: "Hotel manager choosing a package",
+      },
+      {
+        title: "We ship them branded",
+        text: "Your glasses arrive branded with your hotel's logo, charged, set up and ready — with a charging station and staff guide.",
+        image: "/images/step-2-branded-glasses-delivery.jpg",
+        alt: "Smartglasses delivered with the hotel logo",
+      },
+      {
+        title: "Guests rent at reception",
+        text: "Guests pick up a pair at the front desk for the day, an excursion or an event. You set the price — the revenue is yours.",
+        image: "/images/step-3-reception-rental.jpg",
+        alt: "Receptionist handing smartglasses to a guest",
+      },
+    ],
+  },
+  benefits: {
+    eyebrow: "Why hotels choose it",
+    title: "More than a gadget. A signature experience.",
+    image: "/images/benefits-guest-sharing-social.jpg",
+    imageAlt: "Guest sharing a photo with the hotel tagged",
+    items: [
+      {
+        title: "A new revenue stream",
+        text: "Daily or per-experience rentals, or bundle the glasses into premium packages and excursions. Pricing is yours to set.",
+      },
+      {
+        title: "Content that markets you",
+        text: "Guests share first-person photos and videos of your property — and tag your hotel. Authentic user-generated content, every day.",
+      },
+      {
+        title: "A premium guest experience",
+        text: "Guests stay in the moment instead of behind a phone screen, with music and an assistant that answers their questions about the destination.",
+      },
+      {
+        title: "Stand out from the competition",
+        text: "Few properties offer anything like it. Give guests a reason to choose — and remember — you.",
+      },
+    ],
+  },
+  useCases: {
+    eyebrow: "Experiences",
+    title: "Made for the moments guests remember",
+    items: [
+      {
+        title: "Boat trips & yachts",
+        text: "Capture the coastline, the swim stops and the sunset — both hands free for the railing and the drink.",
+        image: "/images/usecase-boat-trip.jpg",
+        alt: "Guests on a boat trip",
+        note: "",
+      },
+      {
+        title: "Beach & sea",
+        text: "Point-of-view moments on the beach, the deck and the water sports dock.",
+        image: "/images/usecase-beach-sea.jpg",
+        alt: "Guest at the beach",
+        note: "Not for diving, snorkelling or swimming. The glasses must not be used underwater — keep them in their case near the water.",
+      },
+      {
+        title: "City & cultural tours",
+        text: "Ask about the monument in front of you, get directions and record the walk — without looking down at a phone.",
+        image: "/images/usecase-city-tour.jpg",
+        alt: "Guest on a city tour",
+        note: "",
+      },
+      {
+        title: "Weddings & events",
+        text: "Hand pairs to the wedding party or event hosts for intimate, first-person footage alongside the official photographer.",
+        image: "/images/usecase-wedding-event.jpg",
+        alt: "Wedding at the hotel",
+        note: "",
+      },
+      {
+        title: "VIP suites",
+        text: "A pair waiting in the suite as part of the welcome amenity — a quiet signal of what kind of stay this will be.",
+        image: "/images/usecase-vip-suite.jpg",
+        alt: "Smartglasses presented in a VIP suite",
+        note: "",
+      },
+    ],
+  },
+  packages: {
+    eyebrow: "Packages",
+    title: "Choose the fleet that fits your property",
+    intro: "Every package includes branded glasses, a charging station and staff onboarding. Pricing depends on duration and destination.",
+    popular: "Most popular",
+    unitsLabel: "pairs",
+    cta: "Request a quote",
+    note: "Need a different quantity or a single event? Tell us in the quote request.",
+    tiers: [
+      {
+        id: "starter",
+        name: "Starter",
+        units: 10,
+        tagline: "For boutique hotels and villas",
+        features: [
+          "10 smartglasses with your logo",
+          "Front-desk charging station",
+          "Remote staff onboarding",
+          "Guest quick-start cards",
+          "Email & WhatsApp support",
+        ],
+      },
+      {
+        id: "resort",
+        name: "Resort",
+        units: 25,
+        tagline: "For resorts with daily excursions",
+        features: [
+          "Everything in Starter",
+          "25 smartglasses with your logo",
+          "On-site staff training",
+          "Cleaning & hygiene kit",
+          "Social media kit with your hotel hashtag",
+        ],
+      },
+      {
+        id: "premium",
+        name: "Premium",
+        units: 50,
+        tagline: "For flagship resorts and groups",
+        features: [
+          "Everything in Resort",
+          "50 smartglasses",
+          "Full custom branding (frames, cases, packaging)",
+          "Priority support & replacement",
+          "First access to the AI concierge pilot",
+        ],
+      },
+    ],
+  },
+  concierge: {
+    badge: "Coming soon",
+    title: "AI concierge, right in the glasses",
+    text: "We are developing a concierge that connects the glasses with your hotel's services. Guests will simply ask — and the request reaches your team or booking system.",
+    examples: ["Book a table for two at 9pm", "Is there a spa slot tomorrow morning?", "Add the sunset cruise for Friday"],
+    dialog: [
+      { from: "guest", text: "Book me a table for two at 9pm." },
+      { from: "glasses", text: "Ocean Terrace has a table for two at 9:00 pm. Shall I confirm it to room 214?" },
+      { from: "guest", text: "Yes, please." },
+      { from: "glasses", text: "Done. Your table is booked — enjoy your evening." },
+    ],
+    disclaimer:
+      "This is a future feature in development and not part of the current packages. Partner hotels in our packages get first access to the pilot.",
+    image: "/images/concierge-restaurant-evening.jpg",
+    imageAlt: "Hotel restaurant terrace at night",
+  },
+  demoSection: {
+    eyebrow: "Try it",
+    title: "Put them on — virtually",
+    text: "Pick a destination and a command and see what your guests would see and hear.",
+    fullscreen: "Open full-screen demo",
+  },
+  faq: {
+    eyebrow: "FAQ",
+    title: "Questions hotels ask us",
+    items: [
+      {
+        q: "How are the glasses charged?",
+        a: "Each package comes with a charging station for the front desk, so all pairs charge overnight in one place. Battery life depends on use — continuous video drains it faster than music or photos — so we recommend guests collect them fully charged and return them the same day.",
+      },
+      {
+        q: "What about theft or loss?",
+        a: "Every pair has a serial number registered to your hotel. Rentals are linked to the guest's room, just like other equipment you lend, so a card pre-authorisation covers loss or damage. We also give you a simple check-out / check-in log for the front desk.",
+      },
+      {
+        q: "How do you keep them hygienic between guests?",
+        a: "We provide a cleaning kit and a short step-by-step protocol for your team: frames and nose pads are cleaned and disinfected after every rental, and each pair goes back into its case marked as ready for the next guest.",
+      },
+      {
+        q: "What happens to the guests' photos and videos?",
+        a: "Guests transfer their photos and videos to their own phone. Before the next rental, the glasses are cleared, so no content passes from one guest to another.",
+      },
+      {
+        q: "Who takes care of maintenance and updates?",
+        a: "We do. We keep the software up to date, check the fleet periodically and are one message away for your staff.",
+      },
+      {
+        q: "What if a pair breaks?",
+        a: "Let us know and we replace it. Depending on your package, spare pairs stay at your property, so no guest has to wait.",
+      },
+      {
+        q: "Which languages are supported?",
+        a: "Staff materials and guest cards are available in English and Greek. The AI assistant understands and replies in many major languages — we confirm the full list for your guest profile with your quote.",
+      },
+    ],
+  },
+  form: {
+    eyebrow: "Request a quote",
+    title: "Let's design your guest experience",
+    text: "Tell us about your property. We reply within one business day with a tailored proposal.",
+    sections: { hotel: "Your property", contact: "Contact person", needs: "What you need" },
+    fields: {
+      hotelName: "Hotel / resort name",
+      country: "Country",
+      city: "City / island",
+      rooms: "Number of rooms",
+      contactName: "Full name",
+      contactRole: "Role",
+      contactRolePlaceholder: "e.g. General Manager, Guest Experience Manager",
+      email: "Email",
+      phone: "Phone / WhatsApp",
+      quantity: "How many glasses?",
+      duration: "Rental period",
+      branding: "Custom branding?",
+      comments: "Comments",
+      commentsPlaceholder: "Excursions you offer, season dates, anything we should know…",
+    },
+    durations: [
+      { value: "season", label: "One season" },
+      { value: "annual", label: "Full year" },
+      { value: "event", label: "A single event" },
+    ],
+    brandingOptions: [
+      { value: "yes", label: "Yes" },
+      { value: "no", label: "No" },
+      { value: "unsure", label: "Not sure yet" },
+    ],
+    countries: ["Greece", "United Arab Emirates", "Maldives", "Cyprus", "Other"],
+    select: "Select…",
+    quantityPresets: "Packages:",
+    consent: "We use your details only to reply to your request.",
+    submit: "Send request",
+    sending: "Sending…",
+    successTitle: "Thank you — request received",
+    successText: "We have sent a confirmation to your email and will get back to you within one business day.",
+    another: "Send another request",
+    error: "Something went wrong. Please try again, or email us at info@innoware.gr.",
+    required: "Please fill in the required fields.",
+    demoCta: "Prefer to talk first?",
+    demoButton: "Book a demo call",
+  },
+  demoCall: {
+    title: "Book a demo call",
+    text: "Pick a date and time for a 20-minute video call. We'll confirm by email.",
+    date: "Date",
+    time: "Time",
+    timezone: "Time zone",
+    timezones: [
+      { value: "Europe/Athens", label: "Athens (EET)" },
+      { value: "Asia/Dubai", label: "Dubai (GST)" },
+      { value: "Indian/Maldives", label: "Maldives (MVT)" },
+    ],
+    name: "Full name",
+    hotel: "Hotel / resort",
+    email: "Email",
+    phone: "Phone / WhatsApp (optional)",
+    submit: "Request this slot",
+    sending: "Sending…",
+    successTitle: "Request sent",
+    successText: "We will confirm the call by email shortly.",
+    close: "Close",
+    error: "Something went wrong. Please try again.",
+  },
+  footer: {
+    tagline: "Smartglasses experiences for luxury hospitality.",
+    contact: "Contact",
+    rights: "All rights reserved.",
+    demo: "Interactive demo",
+  },
+};
+
+export type Dict = typeof en;

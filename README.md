@@ -26,3 +26,8 @@
 > Το repository είναι δημόσιο. Τα δεδομένα στο `dashboard/src/data/seed/` είναι ενδεικτικά (mock).
 > Τα πραγματικά δεδομένα εισάγονται μόνο τοπικά από *Settings → Import backup* και δεν μπαίνουν ποτέ στο git.
 
+
+## Innometrics Hotels (hotels/)
+
+Ο φάκελος `hotels/` περιέχει τη σελίδα B2B για ξενοδοχεία (ενοικίαση smartglasses): landing page EN/EL, φόρμα προσφοράς, διαδραστικό demo και admin αιτημάτων (Next.js + Supabase, deploy σε Vercel).
+Οδηγίες εγκατάστασης βήμα-βήμα: `hotels/README.md`.
