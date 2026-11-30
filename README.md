@@ -18,6 +18,10 @@
 
 Κάθε καρτέλα έχει εξαγωγή σε CSV.
 
+## Telegram bot (bot/)
+
+Προσωπικός βοηθός στο Telegram: φωνητικά στα ελληνικά → αποθήκη, έξοδα, υπενθυμίσεις, μηνύματα σε επαφές, σημειώσεις συνεργατών, εργασίες και ερωτήσεις, πάντα με έγκριση πριν από κάθε ενέργεια. Συγχρονίζεται με το Control Center μέσω backup. Οδηγίες εγκατάστασης: `bot/README.md`.
+
 ## Innometrics Control Center (dashboard/)
 
 Ο φάκελος `dashboard/` περιέχει το νέο εσωτερικό admin dashboard (React + Vite + TypeScript).

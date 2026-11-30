@@ -47,7 +47,8 @@ async def transcribe(audio: bytes, filename: str = "voice.ogg") -> str:
 # ---------------- κατανόηση ----------------
 Action = Literal[
     "stock_transfer", "partner_sale", "partner_return", "stock_receive", "stock_adjust",
-    "expense", "reminder", "question", "clarify", "unknown",
+    "expense", "reminder", "draft_message", "contact_update", "partner_note", "task_add",
+    "question", "clarify", "unknown",
 ]
 
 
@@ -71,6 +72,14 @@ class Intent(BaseModel):
     remind_at: Optional[str] = Field(description="YYYY-MM-DDTHH:MM, ώρα Ελλάδας")
     reminder_text: Optional[str] = Field(description="τι να θυμίσει, σε δεύτερο πρόσωπο, π.χ. «Πάρε τηλέφωνο τον David αν δεν σε πήρε»")
     question: Optional[str] = Field(description="για action=question: η ερώτηση όπως ειπώθηκε")
+    contact_name: Optional[str] = Field(description="για draft_message/contact_update: σε ποιον, όπως στη λίστα επαφών αν υπάρχει")
+    language: Optional[Literal["el", "en"]] = Field(description="γλώσσα της επαφής")
+    phone: Optional[str] = Field(description="για contact_update: τηλέφωνο αν ειπώθηκε")
+    message_text: Optional[str] = Field(description="για draft_message: το έτοιμο μήνυμα")
+    note_text: Optional[str] = Field(description="για partner_note: η σημείωση, σύντομα και καθαρά")
+    task_title: Optional[str] = Field(description="για task_add: η εργασία ως σύντομη εντολή, π.χ. «Στείλε logo στον Ahmed»")
+    task_due: Optional[str] = Field(description="YYYY-MM-DD αν ειπώθηκε προθεσμία")
+    task_priority: Optional[Literal["High", "Medium", "Low"]]
 
 
 def _catalog(store: Store) -> str:
@@ -83,8 +92,19 @@ def _catalog(store: Store) -> str:
 
 
 def _partners(store: Store) -> str:
-    return "\n".join(f"- {p['id']}: {p['name']} ({p.get('type', '')}, {p.get('city', '')}) επαφή: {p.get('contactName') or '—'}"
-                     for p in store.get("partners")) or "(κανένας)"
+    rows = []
+    for p in store.get("partners"):
+        row = f"- {p['id']}: {p['name']} ({p.get('type', '')}, {p.get('city', '')}) επαφή: {p.get('contactName') or '—'}"
+        notes = [a["text"] for a in p.get("activities", []) if a.get("kind") == "note"][-5:]
+        if notes:
+            row += " | σημειώσεις: " + " / ".join(notes)
+        rows.append(row)
+    return "\n".join(rows) or "(κανένας)"
+
+
+def _contacts(store: Store) -> str:
+    return "\n".join(f"- {c['name']}: γλώσσα {c.get('lang') or '?'}{', ' + c['note'] if c.get('note') else ''}"
+                      for c in store.get("contacts")) or "(καμία)"
 
 
 SYSTEM = """Είσαι ο βοηθός του ιδιοκτήτη της Innometrics (INNOWARE ΜΟΝΟΠΡΟΣΩΠΗ ΙΚΕ), που πουλά smartglasses.
@@ -100,7 +120,17 @@ SYSTEM = """Είσαι ο βοηθός του ιδιοκτήτη της Innometr
 - stock_adjust: διόρθωση αποθέματος (ελαττωματικά, δείγματα, καταμέτρηση). qty αρνητικό για μείωση.
 - expense: πλήρωσε κάτι (ποσό, κατηγορία, περιγραφή, προμηθευτής, ημερομηνία).
 - reminder: θέλει υπενθύμιση σε συγκεκριμένη στιγμή.
-- question: ρωτά κάτι για τα δεδομένα (απόθεμα, έξοδα, πωλήσεις, υπενθυμίσεις).
+- draft_message: θέλει να πει/στείλει κάτι σε κάποιον (π.χ. «Πες στον Σπύρο ότι θέλω το αυτοκόλλητο μέχρι την Παρασκευή»).
+  Γράψε στο message_text έτοιμο μήνυμα για WhatsApp: ευγενικό, φυσικό, σύντομο, με χαιρετισμό στο μικρό όνομα,
+  σε ΠΡΩΤΟ ΠΡΟΣΩΠΟ ΕΝΙΚΟΥ («θα ήθελα», «έχω», «σε ευχαριστώ»), ποτέ πληθυντικό («θέλουμε», «έχουμε»).
+  Στα ελληνικά χρησιμοποίησε ενικό («σου») εκτός αν η επαφή είναι επίσημη. Γράψε στη γλώσσα της επαφής: αν η λίστα επαφών λέει
+  en, ή αν η επαφή είναι ξένη (π.χ. David, Ahmed) και δεν ξέρουμε τη γλώσσα, γράψε στα αγγλικά. Χωρίς υπογραφή.
+  Συγκεκριμένες ημέρες («μέχρι την Παρασκευή») μπορείς να τις γράψεις ως ημέρα και ημερομηνία (π.χ. «Παρασκευή 4/12»).
+- contact_update: δίνει στοιχεία επαφής (π.χ. «ο Ahmed γράφει αγγλικά», «το κινητό του Σπύρου είναι 69…»).
+- partner_note: θέλει να σημειώσει κάτι για συνεργάτη (π.χ. «Σημείωσε ότι με τον Χοντό συμφωνήσαμε 70 χονδρική»).
+- task_add: κάτι που πρέπει να κάνει (π.χ. «Πρέπει να στείλω logo στον Ahmed»). Μην το συγχέεις με reminder: reminder είναι
+  μόνο όταν ζητά να του θυμίσεις σε συγκεκριμένη στιγμή.
+- question: ρωτά κάτι για τα δεδομένα (απόθεμα, έξοδα, πωλήσεις, υπενθυμίσεις, εργασίες, τι έχει συμφωνηθεί με συνεργάτη).
 - clarify: λείπει ή είναι αμφίσημο κάτι απαραίτητο. Γράψε ΜΙΑ σύντομη ερώτηση στο clarify_question.
 - unknown: δεν σχετίζεται με τα παραπάνω.
 
@@ -117,14 +147,15 @@ SYSTEM = """Είσαι ο βοηθός του ιδιοκτήτη της Innometr
   Marketing (διαφήμιση, έντυπα, μπλούζες, αυτοκόλλητα, influencers), Shipping (μεταφορικά, courier), Packaging (συσκευασία),
   Events (εκδηλώσεις, περίπτερα), Other.
 - Σε φωτογραφία απόδειξης: διάβασε σύνολο πληρωμής (με ΦΠΑ), προμηθευτή, ημερομηνία, και γράψε σύντομη περιγραφή· action=expense.
-- Μη βάζεις unit_price αν δεν ειπώθηκε ρητά τιμή.
+- Μη βάζεις unit_price αν δεν ειπώθηκε ρητά τιμή, ΕΚΤΟΣ αν σε partner_sale οι σημειώσεις του συνεργάτη λένε συμφωνημένη
+  τιμή χονδρικής ανά τεμάχιο (τότε βάλ' την).
 - Τα κείμενα (description, reminder_text, clarify_question) στα ελληνικά."""
 
 
 def _context(store: Store) -> str:
     n = now()
     return (f"Τώρα: {domain.WEEKDAYS_EL[n.weekday()]} {n:%Y-%m-%d %H:%M} (ώρα Ελλάδας)\n\n"
-            f"ΚΑΤΑΛΟΓΟΣ ΠΡΟΪΟΝΤΩΝ:\n{_catalog(store)}\n\nΣΥΝΕΡΓΑΤΕΣ:\n{_partners(store)}")
+            f"ΚΑΤΑΛΟΓΟΣ ΠΡΟΪΟΝΤΩΝ:\n{_catalog(store)}\n\nΣΥΝΕΡΓΑΤΕΣ:\n{_partners(store)}\n\nΕΠΑΦΕΣ:\n{_contacts(store)}")
 
 
 def _extra_args() -> dict:
@@ -168,3 +199,19 @@ async def answer(store: Store, question: str) -> str:
     if resp.stop_reason == "refusal":
         return "Δεν μπόρεσα να απαντήσω σε αυτό."
     return "".join(b.text for b in resp.content if b.type == "text").strip() or "Δεν βρήκα απάντηση."
+
+
+async def rewrite(text: str, lang: str) -> str:
+    """Μεταφράζει/ξαναγράφει ένα έτοιμο μήνυμα στη γλώσσα lang («el» ή «en»), ίδιο ύφος, πρώτο πρόσωπο ενικού."""
+    target = "αγγλικά" if lang == "en" else "ελληνικά"
+    resp = await _claude.beta.messages.create(
+        model=CLAUDE_MODEL,
+        max_tokens=2000,
+        system=(f"Ξαναγράψε το μήνυμα στα {target}, φυσικά, με το ίδιο νόημα και ύφος, σε πρώτο πρόσωπο ενικού. "
+                "Επίστρεψε μόνο το μήνυμα, τίποτε άλλο."),
+        output_config={"effort": "low"},
+        messages=[{"role": "user", "content": text}],
+        **_extra_args(),
+    )
+    out = "".join(b.text for b in resp.content if b.type == "text").strip()
+    return out or text

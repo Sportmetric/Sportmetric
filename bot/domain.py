@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
 from collections import defaultdict
 from datetime import datetime
 
@@ -117,6 +118,18 @@ def stock_report(store: Store, only_nonzero: bool = True) -> str:
 def next_order_number(store: Store) -> str:
     nums = [int(m.group(1)) for o in store.get("orders") if (m := re.search(r"(\d+)$", o.get("number", "")))]
     return f"IM-{(max(nums) + 1) if nums else 1001}"
+
+
+def _fold(x: str) -> str:
+    """Πεζά χωρίς τόνους, για σύγκριση ονομάτων."""
+    return "".join(c for c in unicodedata.normalize("NFD", x.lower().strip()) if unicodedata.category(c) != "Mn")
+
+
+def find_contact(store: Store, name: str | None) -> dict | None:
+    if not name:
+        return None
+    f = _fold(name)
+    return next((c for c in store.get("contacts") if _fold(c["name"]) == f), None)
 
 
 # ---------------- πρόθεση → πρόταση ----------------
@@ -294,7 +307,64 @@ def build_proposal(store: Store, intent) -> Proposal:
         text = f"⏰ <b>Υπενθύμιση</b>\nΠότε: <b>{datetime_el(rem['at'])}</b>\nΤι: {h(rem['text'])}"
         return Proposal(a, text, changes, warnings)
 
+    if a == "contact_update":
+        name = (intent.contact_name or "").strip()
+        if not name:
+            raise NeedsInfo("Για ποια επαφή;")
+        c = find_contact(store, name)
+        new = dict(c) if c else {"id": new_id("cnt"), "name": name, "lang": None, "phone": "", "note": ""}
+        if intent.language:
+            new["lang"] = intent.language
+        if intent.phone:
+            new["phone"] = re.sub(r"[^\d+]", "", intent.phone)
+        if intent.note_text:
+            new["note"] = intent.note_text
+        changes.append({"collection": "contacts", "after": new})
+        lang = {"el": "ελληνικά", "en": "αγγλικά"}.get(new.get("lang") or "", "—")
+        text = (f"👤 <b>{'Ενημέρωση' if c else 'Νέα'} επαφή</b>\nΌνομα: <b>{h(new['name'])}</b>\nΓλώσσα: {lang}\n"
+                f"Τηλέφωνο: {h(new.get('phone') or '—')}" + (f"\nΣημείωση: {h(new['note'])}" if new.get("note") else ""))
+        return Proposal(a, text, changes, warnings)
+
+    if a == "partner_note":
+        if not (intent.note_text or "").strip():
+            raise NeedsInfo("Τι να σημειώσω;")
+        partner = _partner(store, intent, changes)
+        updated = next((c["after"] for c in changes if c["collection"] == "partners"), None) or dict(partner)
+        updated["activities"] = list(updated.get("activities", [])) + [
+            {"id": new_id("act"), "date": _date(intent), "kind": "note", "text": intent.note_text.strip()}]
+        changes[:] = [c for c in changes if c["collection"] != "partners"]
+        changes.append({"collection": "partners", "after": updated})
+        text = (f"📝 <b>Σημείωση συνεργάτη</b>\nΣυνεργάτης: <b>{h(updated['name'])}</b>"
+                f"{' (νέος)' if not store.find('partners', updated['id']) else ''}\n«{h(intent.note_text.strip())}»")
+        return Proposal(a, text, changes, warnings)
+
+    if a == "task_add":
+        title = (intent.task_title or "").strip()
+        if not title:
+            raise NeedsInfo("Ποια είναι η εργασία;")
+        due = None
+        if intent.task_due:
+            try:
+                due = datetime.fromisoformat(intent.task_due).date().isoformat()
+            except ValueError:
+                due = None
+        task = {"id": new_id("tsk"), "title": title, "priority": intent.task_priority or "Medium", "due": due,
+                "done": False, "createdAt": now().isoformat(timespec="seconds")}
+        if intent.partner_id and store.find("partners", intent.partner_id):
+            task["partnerId"] = intent.partner_id
+        changes.append({"collection": "tasks", "after": task})
+        prio = {"High": "🔴 Υψηλή", "Medium": "🟡 Μεσαία", "Low": "🟢 Χαμηλή"}[task["priority"]]
+        text = (f"✅ <b>Νέα εργασία</b>\n{h(title)}\nΠροτεραιότητα: {prio}\nΠροθεσμία: {date_el(due) if due else '—'}"
+                + (f"\nΣυνεργάτης: {h(partner_name(store, task['partnerId']))}" if task.get("partnerId") else ""))
+        return Proposal(a, text, changes, warnings)
+
     raise NeedsInfo("Δεν κατάλαβα τι να κάνω. Μπορείς να το πεις αλλιώς;")
+
+
+def open_tasks(store: Store) -> list[dict]:
+    order = {"High": 0, "Medium": 1, "Low": 2}
+    return sorted((t for t in store.get("tasks") if not t.get("done")),
+                  key=lambda t: (t.get("due") or "9999", order.get(t.get("priority"), 1)))
 
 
 # ---------------- στοιχεία για ερωτήσεις ----------------
@@ -327,6 +397,17 @@ def snapshot_for_questions(store: Store) -> str:
         if o.get("status") not in ("Cancelled", "Returned"):
             rev[o["date"][:7]] += sum(i["qty"] * i["unitPrice"] for i in o["items"])
     out.append("ΕΣΟΔΑ (παραγγελίες, με ΦΠΑ) ανά μήνα: " + ", ".join(f"{m}={v:.2f}" for m, v in sorted(rev.items())))
+    out.append("\nΣΥΝΕΡΓΑΤΕΣ — σημειώσεις και ιστορικό (ημερομηνία | είδος | κείμενο):")
+    for p in store.get("partners"):
+        out.append(f"* {p['name']} ({p.get('stage', '')}, {p.get('city', '')}), επαφή {p.get('contactName') or '—'}, "
+                   f"επόμενη ενέργεια: {p.get('nextAction') or '—'} {p.get('nextFollowUp') or ''}")
+        if p.get("notes"):
+            out.append(f"  γενικές σημειώσεις: {p['notes']}")
+        for act in p.get("activities", [])[-15:]:
+            out.append(f"  - {act.get('date')} | {act.get('kind')} | {act.get('text')}")
+    out.append("\nΑΝΟΙΧΤΕΣ ΕΡΓΑΣΙΕΣ:")
+    out += [f"- {t['title']} (προθεσμία {t.get('due') or '—'}, {t.get('priority')})" for t in open_tasks(store)]
+    out.append("\nΕΠΑΦΕΣ: " + ", ".join(f"{c['name']} ({c.get('lang') or '?'})" for c in store.get("contacts")))
     pending = [r for r in store.get("reminders") if not r.get("sent")]
     out.append("\nΕΚΚΡΕΜΕΙΣ ΥΠΕΝΘΥΜΙΣΕΙΣ:")
     out += [f"- {r['at']}: {r['text']}" for r in sorted(pending, key=lambda r: r["at"])]

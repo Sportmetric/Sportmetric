@@ -136,7 +136,7 @@ class Store:
             lst[idx] = copy.deepcopy(item)
 
     def last_undoable(self) -> dict | None:
-        return next((e for e in reversed(self.db["log"]) if not e["undone"] and e["action"] != "undo"), None)
+        return next((e for e in reversed(self.db["log"]) if not e["undone"] and e["action"] not in ("undo", "draft")), None)
 
     def undo_last(self) -> dict | None:
         with self.lock:
