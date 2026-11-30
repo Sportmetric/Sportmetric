@@ -1,0 +1,4 @@
+__pycache__/
+.pytest_cache/
+brief_state.json
+*.tmp
