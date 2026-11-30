@@ -1,0 +1,5 @@
+python-telegram-bot[job-queue]==22.8
+anthropic==2.15.0
+openai==3.61.0
+pydantic==2.13.5
+tzdata==2026.6
