@@ -161,39 +161,157 @@ table.grid-table {
 }
 
 /* ---------- station map ---------- */
+.hull {
+  background: linear-gradient(180deg, #23205a, #1a1748);
+  border: 4px solid #5a5aa8;
+  box-shadow: 0 0 0 4px #140a26, 0 0 0 7px #3a3478, 0 0 80px -10px #ff4fd866, inset 0 0 0 2px #2e2766;
+  /* rivets */
+  background-image: radial-gradient(circle, #8c88cc 1.5px, transparent 2px), linear-gradient(180deg, #23205a, #1a1748);
+  background-size: 22px 22px, 100% 100%;
+  background-position: 6px 6px, 0 0;
+}
 .room {
   --c: var(--pink);
   position: relative;
   overflow: hidden;
   cursor: pointer;
-  background: linear-gradient(180deg, rgba(10, 8, 40, 0.92), rgba(28, 12, 70, 0.92));
+  min-height: 190px;
+  /* back wall: panels tinted by the room colour */
+  background:
+    linear-gradient(180deg, transparent 0 calc(100% - 20px), transparent),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 56px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #120c36) 0%, color-mix(in srgb, var(--c) 18%, #1c1450) 70%, #241a5c 100%);
   border: 3px solid var(--c);
-  box-shadow: 0 0 8px var(--c), 0 0 26px -6px var(--c), inset 0 0 30px -10px var(--c);
+  box-shadow: 0 0 8px var(--c), 0 0 26px -6px var(--c), inset 0 0 40px -14px #000;
   transition: transform 0.15s steps(3), box-shadow 0.2s;
+}
+/* wainscot stripe along the wall */
+.room::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  height: 46px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, transparent) 0 2px, rgba(0, 0, 0, 0.18) 2px);
+  pointer-events: none;
 }
 .room:hover,
 .room:focus-visible {
   transform: translateY(-3px);
-  box-shadow: 0 0 12px var(--c), 0 0 40px -4px var(--c), inset 0 0 40px -10px var(--c);
+  box-shadow: 0 0 12px var(--c), 0 0 44px -4px var(--c), inset 0 0 40px -14px #000;
   outline: none;
 }
-/* back wall panels + floor */
-.room::before {
+.room .ceiling {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 8px;
+  background: #140a26;
+  border-bottom: 2px solid color-mix(in srgb, var(--c) 40%, #2e2766);
+  z-index: 2;
+}
+.room .light {
+  position: absolute;
+  top: 8px;
+  width: 26px;
+  height: 4px;
+  margin-left: -13px;
+  background: #fff6d8;
+  box-shadow: 0 0 8px #fff6d8;
+}
+.room .light::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.035) 2px, transparent 2px), linear-gradient(rgba(255, 255, 255, 0.03) 2px, transparent 2px);
-  background-size: 48px 48px;
+  top: 4px;
+  left: 50%;
+  width: 150px;
+  height: 160px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, #fff6d8 10%), transparent 85%);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  opacity: 0.35;
+  animation: flicker 6s steps(1) infinite;
   pointer-events: none;
+}
+@keyframes flicker {
+  0%, 46%, 49%, 100% { opacity: 0.35; }
+  47%, 48% { opacity: 0.15; }
 }
 .room .floor {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 18px;
-  background: repeating-linear-gradient(90deg, #2a1c5e 0 16px, #24174f 16px 32px);
-  border-top: 3px solid color-mix(in srgb, var(--c) 60%, #000);
+  height: 20px;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, #000) 0 3px, transparent 3px),
+    repeating-linear-gradient(90deg, #2e2470 0 24px, #271e62 24px 48px);
+  box-shadow: 0 -6px 14px -6px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.neon-sign {
+  border: 2px solid;
+  padding: 4px 8px;
+  text-shadow: 0 0 6px currentColor, 0 0 14px currentColor;
+  box-shadow: 0 0 10px currentColor, inset 0 0 8px currentColor;
+  background: rgba(0, 0, 0, 0.35);
+}
+.planet {
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ff9ad8, #b03a9a 45%, #3a1470 80%);
+  box-shadow: 0 0 60px -10px #ff4fd8;
+  opacity: 0.85;
+}
+.planet::after {
+  content: "";
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 42%;
+  height: 18%;
+  border: 3px solid #3ef5c899;
+  border-radius: 50%;
+  transform: rotate(-14deg);
+}
+.thrust {
+  background: radial-gradient(closest-side, #fff6d8, #ffb347 40%, #ff4fd8 70%, transparent);
+  clip-path: polygon(20% 0, 80% 0, 50% 100%);
+  animation: thrust 0.26s steps(2) infinite;
+}
+@keyframes thrust {
+  50% { transform: scaleY(0.75); opacity: 0.8; }
+}
+.holo {
+  opacity: 0.75;
+  filter: drop-shadow(0 0 6px var(--c));
+  background: linear-gradient(0deg, color-mix(in srgb, var(--c) 30%, transparent), transparent);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  animation: float 3s ease-in-out infinite;
+}
+.holo > div {
+  opacity: 0.85;
+  animation: holobar 2.4s ease-in-out infinite alternate;
+  transform-origin: bottom;
+}
+@keyframes holobar {
+  to { transform: scaleY(0.6); }
+}
+.belt-box {
+  animation: belt 7.2s linear infinite;
+}
+@keyframes belt {
+  from { left: -40px; }
+  to { left: 100%; }
+}
+.press {
+  animation: press 2.4s steps(1) infinite;
+}
+@keyframes press {
+  0%, 70% { transform: translateY(0); }
+  71%, 85% { transform: translateY(6px); }
+}
+.blink-slow {
+  animation: blink 2s steps(1) infinite;
 }
 
 .walker {

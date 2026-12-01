@@ -1,5 +1,4 @@
-import { PixelArt } from "../components/PixelArt";
-import { crewSprite } from "../station/sprites";
+import { CrewSprite } from "../station/Crew";
 import { timeUntil } from "../lib/format";
 import { go } from "../lib/router";
 import { send } from "../lib/api";
@@ -26,7 +25,7 @@ export function Sidebar({ state, onNavigate }: { state: ShellState | null; onNav
             <li key={c.id} className="group border-2 bg-black/25 p-2" style={{ borderColor: `${c.color}66` }}>
               <div className="flex items-center gap-2">
                 <button onClick={() => nav(c.room)} className="shrink-0" title={`Go to ${c.name}'s room`}>
-                  <PixelArt sprite={crewSprite(c.color)[0]} scale={2} />
+                  <CrewSprite who={c.id} color={c.color} pose={c.status === "working" ? "work" : "idle"} scale={2} />
                 </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">

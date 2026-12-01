@@ -131,7 +131,12 @@ It appears in the CREW sidebar automatically. To put it in a room, set `room` to
 Each service is one file in `server/adapters/` (Skroutz orders, Gmail drafts, Instagram and TikTok stats). They're stubs with a `TODO` showing where the API call goes and what shape to return. Add the key to `.env.local`, fill in the function, and the **Sync** button in the Data dock comes alive. Skroutz orders go through the same importer as the CSV, so SKU matching and de-duplication come for free.
 
 ### Art
-All pixel art is drawn as text in `src/station/sprites.ts` (one character = one pixel). Change a drawing there, or replace it with an `<img>` in `src/station/rooms.tsx`.
+All pixel art is drawn as text (one character = one pixel; a lowercase letter is the same colour in shadow; outlines are added automatically):
+- **Crew:** `src/station/characters.ts`. Each agent is built from a hair style, an outfit, accessories and a prop, with its own colours in `LOOKS`. There are 4 walking frames, 2 typing frames and 2 idle frames.
+- **Furniture and props:** `src/station/sprites.ts`.
+- **Where things stand in each room:** `src/station/rooms.tsx` (`wall` and `floor`).
+
+Open **http://localhost:5173/#/gallery** to see every character and prop up close while you edit them.
 
 ### Database changes
 Edit `server/db/schema.ts`, run `npm run db:generate`, and restart. The change is applied automatically.

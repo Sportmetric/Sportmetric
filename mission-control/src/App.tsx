@@ -16,6 +16,7 @@ import { ContentStudio } from "./rooms/ContentStudio";
 import { Approvals } from "./rooms/Approvals";
 import { Analytics } from "./rooms/Analytics";
 import { ChillBar } from "./rooms/ChillBar";
+import { Gallery } from "./rooms/Gallery";
 
 /** Room id (see station/rooms.tsx) → dashboard component. */
 const ROOM_VIEWS: Record<string, ComponentType<{ state: ShellState | null }>> = {
@@ -57,7 +58,11 @@ export default function App() {
             <Sidebar state={state} />
           </aside>
           <main className="min-w-0 flex-1">
-            {View && room ? (
+            {route === "gallery" ? (
+              <div className="px-3 pb-10 pt-3 sm:px-6">
+                <Gallery />
+              </div>
+            ) : View && room ? (
               <div key={room.id} className="zoom-in px-3 pb-10 pt-3 sm:px-6" style={{ transformOrigin: origin ? `${origin.x}px ${origin.y}px` : "50% 30%" }}>
                 <div className="mb-4 flex flex-wrap items-center gap-3">
                   <button onClick={() => go("")} className="btn" style={{ "--c": room.color } as React.CSSProperties}>

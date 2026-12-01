@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { categoryLabel, config } from "../../mission.config";
-import { PixelArt } from "../components/PixelArt";
 import { Badge, Btn, Empty, Field, Panel, Tabs, useAction, useToast } from "../components/ui";
 import { send, useApi } from "../lib/api";
 import { timeAgo } from "../lib/format";
-import { crewSprite } from "../station/sprites";
+import { CrewSprite } from "../station/Crew";
 import type { ShellState } from "../shell/types";
 
 interface Approval {
@@ -76,7 +75,7 @@ export function Approvals({ state }: { state: ShellState | null }) {
         </button>
         {state?.crew.map((c) => (
           <button key={c.id} onClick={() => setAgent(c.id === agent ? "" : c.id)} className="flex items-center gap-1.5 border px-2 py-1 font-pixel text-[8px]" style={{ borderColor: agent === c.id ? c.color : "#ffffff22", color: c.color }}>
-            <PixelArt sprite={crewSprite(c.color)[0]} scale={1} />
+            <CrewSprite who={c.id} color={c.color} pose="idle" scale={1} />
             {c.name.toUpperCase()} {c.pending > 0 && <span className="text-amber">{c.pending}</span>}
           </button>
         ))}
@@ -123,7 +122,7 @@ function ApprovalCard({ a, color }: { a: Approval; color: string }) {
     <article className="panel fade-in flex flex-col p-3" style={{ "--line": `${color}88` } as React.CSSProperties}>
       <header className="mb-2 flex items-start gap-2.5">
         <div className="mt-0.5 shrink-0 border border-white/10 bg-black/30 p-1">
-          <PixelArt sprite={crewSprite(color)[0]} scale={2} />
+          <CrewSprite who={a.agent} color={color} pose="idle" scale={2} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">

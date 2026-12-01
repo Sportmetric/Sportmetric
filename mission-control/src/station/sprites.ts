@@ -1,165 +1,362 @@
 /**
- * Placeholder pixel art, drawn as text: each character is one pixel, "." is transparent,
- * and the palette maps characters to colours. To swap in real art, replace a sprite here
- * (or use an <img> in rooms.tsx); nothing else depends on the drawings.
+ * Pixel art for the station, drawn as text: one character = one pixel, "." = transparent.
+ * Uppercase letters use the palette; a lowercase letter is the same colour in shadow.
+ * An outline is added automatically. Characters live in characters.ts.
+ * To swap in real art, replace a sprite here or use an <img> in rooms.tsx.
  */
 export interface Sprite {
   rows: string[];
   palette: Record<string, string>;
+  /** Outline colour (default: near-black purple). */
+  outline?: string;
 }
 
-const SKIN = "#F2C09A";
-const DARK = "#120A30";
+const METAL = "#4B4390";
+const WOOD = "#5A47B0";
 
-/** Crew member: two walking frames. Colour = agent colour, hair varies. */
-export function crewSprite(color: string, hair = "#3B2A20"): [Sprite, Sprite] {
-  const top = [
-    "....HHHH....",
-    "...HHHHHH...",
-    "...HSSSSH...",
-    "...SESSES...",
-    "...SSSSSS...",
-    "....SMMS....",
-    "..CCCCCCCC..",
-    ".SCCVCCVCCS.",
-    ".S.CCCCCC.S.",
-    "...CCCCCC...",
-    "...PPPPPP...",
-  ];
-  const palette = { H: hair, S: SKIN, E: DARK, M: "#C0587A", C: color, V: "#FFFFFF66", P: "#2B2470", B: DARK };
-  return [
-    { rows: [...top, "...PP..PP...", "...PP..PP...", "...BB..BB..."], palette },
-    { rows: [...top, "..PP....PP..", "..PP....PP..", "..BB....BB.."], palette },
-  ];
-}
-
-export const bot = (color: string): Sprite => ({
-  rows: [
-    "....AA....",
-    "....AA....",
-    "..GGGGGG..",
-    ".GGEGGEGG.",
-    ".GGGGGGGG.",
-    "..GGMMGG..",
-    "...GGGG...",
-    ".GGGGGGGG.",
-    ".G.GGGG.G.",
-    "...GGGG...",
-    "...G..G...",
-    "..GG..GG..",
-  ],
-  palette: { A: color, G: "#B8B4E0", E: color, M: "#5B5490" },
-});
-
+/** Desk with a monitor; `screen` tints the display. */
 export const desk = (screen: string): Sprite => ({
   rows: [
-    "....MMMMMMMM....",
-    "....MSSSSSSM....",
-    "....MSTSSTSM....",
-    "....MSSSSSSM....",
-    "....MMMMMMMM....",
-    ".......MM.......",
-    "DDDDDDDDDDDDDDDD",
-    "DLLLLLLLLLLLLLLD",
-    ".D............D.",
-    ".D............D.",
-    ".D............D.",
-    ".D............D.",
+    "......MMMMMMMMMMMM......",
+    "......MNNNNNNNNNNM......",
+    "......MNAN.NBN.NNM......",
+    "......MNANNNBNCNNM......",
+    "......MNANBNBNCNNM......",
+    "......MNNNNNNNNNNM......",
+    "......mMMMMMMMMMMm......",
+    "..........mMMm..........",
+    ".......K.mmmmmm.........",
+    "DDDDDDDDDDDDDDDDDDDDDDDD",
+    "dLLLLLLLLLLLLLLLLLLLLLLd",
+    ".dd...............dDDDd.",
+    ".dd...............dDDDd.",
+    ".dd...............dDDDd.",
+    ".dd...............ddddd.",
   ],
-  palette: { M: "#433A8A", S: screen, T: "#FFFFFF", D: "#2B1F66", L: "#5A47B0" },
+  palette: { M: "#3A3478", N: "#0E1030", A: screen, B: "#3EF5C8", C: "#FF4FD8", D: WOOD, L: "#7A64D8", K: "#E9E6FF" },
+});
+
+export const chair = (c: string): Sprite => ({
+  rows: ["..CCCCC..", ".CCCCCCC.", ".CCCCCCC.", ".CCCCCCC.", ".cCCCCCc.", "..ccccc..", "CCCCCCCCC", "ccccccccc", "....M....", "....M....", ".MMMMMMM.", ".M.....M."],
+  palette: { C: c, M: "#2E2766" },
 });
 
 export const shelf: Sprite = {
   rows: [
-    "FFFFFFFFFFFFFFFF",
-    "F.AAA.BBB..CCC.F",
-    "F.AAA.BBB..CCC.F",
-    "FFFFFFFFFFFFFFFF",
-    "F..BBB.CCC.AAA.F",
-    "F..BBB.CCC.AAA.F",
-    "FFFFFFFFFFFFFFFF",
-    "F.CCC..AAA.BBB.F",
-    "F.CCC..AAA.BBB.F",
-    "FFFFFFFFFFFFFFFF",
-    "F..............F",
-    "F..............F",
+    "FFFFFFFFFFFFFFFFFFFFFF",
+    "F.AAAA.BBBB...CCCCC..F",
+    "F.AAAA.BBBB.D.CCCCC..F",
+    "F.aaaa.bbbb.D.ccccc..F",
+    "FFFFFFFFFFFFFFFFFFFFFF",
+    "f.BBBBB..CCC..AAAAAA.f",
+    "f.BBBBB..CCC..AAAAAA.f",
+    "f.bbbbb..ccc..aaaaaa.f",
+    "FFFFFFFFFFFFFFFFFFFFFF",
+    "f..CCC.AAAAA..BBBB...f",
+    "f..CCC.AAAAA..BBBB.D.f",
+    "f..ccc.aaaaa..bbbb.D.f",
+    "FFFFFFFFFFFFFFFFFFFFFF",
+    "f.AAAAAAA..BBBB.CCC..f",
+    "f.AAAAAAA..BBBB.CCC..f",
+    "f.aaaaaaa..bbbb.ccc..f",
+    "FFFFFFFFFFFFFFFFFFFFFF",
+    "ff..................ff",
   ],
-  palette: { F: "#5A47B0", A: "#FFB347", B: "#3EF5C8", C: "#FF4FD8" },
+  palette: { F: "#5A5AA8", A: "#C98A4B", B: "#3EF5C8", C: "#FF4FD8", D: "#FFE07A" },
 };
 
 export const crate = (c = "#C98A4B"): Sprite => ({
-  rows: ["CCCCCCCC", "CDCCCCDC", "CCDCCDCC", "CCCDDCCC", "CCCDDCCC", "CCDCCDCC", "CDCCCCDC", "CCCCCCCC"],
-  palette: { C: c, D: "#7A4E25" },
+  rows: ["CCCCCCCCCC", "CdCCCCCCdC", "CCdCCCCdCC", "CCCdCCdCCC", "CCCCddCCCC", "CCCCddCCCC", "CCCdCCdCCC", "CCdCCCCdCC", "CdCCCCCCdC", "cccccccccc"],
+  palette: { C: c, D: c },
 });
 
+export const pallet: Sprite = {
+  rows: ["BBBBBBBBBBBBBBBB", "B.TTTTT..TTTTT.B", "B.TTTTT..TTTTT.B", "bbbbbbbbbbbbbbbb", "WWWWWWWWWWWWWWWW", "w.ww..ww..ww..ww"],
+  palette: { B: "#C98A4B", T: "#E9E6FF", W: "#8A6A3A" },
+};
+
 export const plant: Sprite = {
-  rows: ["..G..G..", ".GGG.GG.", "GGLGGGG.", ".GGGLGG.", "..GGGG..", "...GG...", ".PPPPPP.", ".PPPPPP.", "..PPPP.."],
-  palette: { G: "#3EF58A", L: "#9CFFB8", P: "#B05A3A" },
+  rows: [
+    "....G.....G.",
+    "...GGG...GG.",
+    "..GLGG..GGG.",
+    ".GGLGGGGGLG.",
+    "GGGGLGGGLGGG",
+    ".gGGGLGLGGg.",
+    "..gGGGLGGg..",
+    "...ggGGgg...",
+    "..PPPPPPPP..",
+    "..PTTTTTTP..",
+    "...PPPPPP...",
+    "...pPPPPp...",
+    "....pppp....",
+  ],
+  palette: { G: "#3EE68A", L: "#A6FFC9", P: "#B05A3A", T: "#D9774F" },
 };
 
 export const rack: Sprite = {
-  rows: ["RRRRRRRR", "RLGLRLBR", "RRRRRRRR", "RLBLRLGR", "RRRRRRRR", "RLGLRLPR", "RRRRRRRR", "RLPLRLGR", "RRRRRRRR", "RLGLRLBR", "RRRRRRRR", "R......R"],
-  palette: { R: "#2E2766", L: "#433A8A", G: "#5CFF8A", B: "#7AA8FF", P: "#FF4FD8" },
+  rows: [
+    "RRRRRRRRRR",
+    "RLLLLLLLLR",
+    "RLGLBLLLPR",
+    "RLLLLLLLLR",
+    "RRRRRRRRRR",
+    "RLLLLLLLLR",
+    "RLBLGLLLGR",
+    "RLLLLLLLLR",
+    "RRRRRRRRRR",
+    "RLLLLLLLLR",
+    "RLPLGLLLBR",
+    "RLLLLLLLLR",
+    "RRRRRRRRRR",
+    "RLLLLLLLLR",
+    "RLGLGLLLGR",
+    "RLLLLLLLLR",
+    "RRRRRRRRRR",
+    "rr......rr",
+  ],
+  palette: { R: "#2E2766", L: "#3D3585", G: "#5CFF8A", B: "#7AA8FF", P: "#FF4FD8" },
+};
+
+export const safe: Sprite = {
+  rows: [
+    "SSSSSSSSSSSSSSSS",
+    "SLLLLLLLLLLLLLLS",
+    "SLDDDDDDDDDDDDLS",
+    "SLDDDDYYYYDDDDLS",
+    "SLDDDYYKKYYDDDLS",
+    "SLDDDYKKKKYDDDLH",
+    "SLDDDYKKKKYDDDLH",
+    "SLDDDYYKKYYDDDLS",
+    "SLDDDDYYYYDDDDLS",
+    "SLDDDDDDDDDDDDLS",
+    "SLLLLLLLLLLLLLLS",
+    "ssssssssssssssss",
+    ".ss..........ss.",
+  ],
+  palette: { S: "#6E6AB0", L: "#8C88CC", D: "#5A5698", Y: "#FFE07A", K: "#C9A23A", H: "#B8B4E0" },
 };
 
 export const coins: Sprite = {
-  rows: ["..YYYY..", ".YOOOOY.", "..YYYY..", ".YOOOOY.", "..YYYY..", ".YOOOOY.", "..YYYY..", ".YOOOOY."],
-  palette: { Y: "#FFE07A", O: "#FFB347" },
+  rows: ["...YYYY.....", "..YOOOOY....", "...YYYY.YYYY", "..YOOOOYOOOO", "...YYYY.YYYY", "..YOOOOYOOOO", "...YYYY.YYYY", "..YOOOOYOOOO", ".YYYYYY.YYYY", "YOOOOOOYOOOO"],
+  palette: { Y: "#FFE07A", O: "#E0A030" },
+};
+
+export const moneyBag: Sprite = {
+  rows: ["...TTTT...", "....TT....", "..BBBBBB..", ".BBBBBBBB.", "BBBBYYBBBB", "BBBYBBBBBB", "BBBBYYBBBB", "BBBBBBYBBB", "bBBBYYBBBb", ".bbbbbbbb."],
+  palette: { B: "#C9A26A", T: "#8A6A3A", Y: "#5CFF8A" },
 };
 
 export const camera: Sprite = {
-  rows: ["..KKKKKK..", ".KKLLKKKK.", ".KLLLLKRK.", ".KKLLKKKK.", "..KKKKKK..", "....KK....", "....KK....", "...K..K...", "..K....K..", ".K......K."],
-  palette: { K: "#2B2470", L: "#7AA8FF", R: "#FF5470" },
+  rows: [
+    "...KKKKKKK..",
+    "..KKKKKKKKKL",
+    "..KKLLKKKKKL",
+    "..KLWLKKRKKL",
+    "..KKLLKKKKKL",
+    "..KKKKKKKKK.",
+    ".....KK.....",
+    ".....KK.....",
+    ".....KK.....",
+    "....KKKK....",
+    "...K.KK.K...",
+    "..K..KK..K..",
+    ".K...KK...K.",
+    "K....KK....K",
+  ],
+  palette: { K: "#2B2470", L: "#7AA8FF", W: "#FFFFFF", R: "#FF5470" },
+};
+
+export const ringLight: Sprite = {
+  rows: [
+    "...WWWWWW...",
+    "..WW....WW..",
+    ".WW......WW.",
+    ".W........W.",
+    ".W........W.",
+    ".WW......WW.",
+    "..WW....WW..",
+    "...WWWWWW...",
+    ".....KK.....",
+    ".....KK.....",
+    ".....KK.....",
+    ".....KK.....",
+    ".....KK.....",
+    ".....KK.....",
+    "....KKKK....",
+    "...K.KK.K...",
+    "..K..KK..K..",
+    ".K...KK...K.",
+  ],
+  palette: { W: "#FFF4C2", K: "#2B2470" },
 };
 
 export const lamp: Sprite = {
-  rows: [".LLLLLL.", "LLLLLLLL", "...SS...", "...SS...", "...SS...", "...SS...", "..SSSS.."],
+  rows: [".LLLLLLLL.", "LLLLLLLLLL", "llllllllll", "....SS....", "....SS....", "....SS....", "....SS....", "....SS....", "...SSSS...", "..SSSSSS.."],
   palette: { L: "#FFE07A", S: "#433A8A" },
 };
 
+/** Wall screen with a bar chart. */
 export const chartBoard = (c1: string, c2: string): Sprite => ({
   rows: [
-    "MMMMMMMMMMMMMMMMMM",
-    "M................M",
-    "M.............B..M",
-    "M..........B..B..M",
-    "M.......A..B..B..M",
-    "M....A..A..B..B..M",
-    "M.A..A..A..B..B..M",
-    "M.A..A..A..B..B..M",
-    "MMMMMMMMMMMMMMMMMM",
+    "MMMMMMMMMMMMMMMMMMMMMM",
+    "MNNNNNNNNNNNNNNNNNNNNM",
+    "MNNNNNNNNNNNNNNNNBBNNM",
+    "MNNNNNNNNNNNNNBBNBBNNM",
+    "MNNNNNNNNNAANNBBNBBNNM",
+    "MNNNNNNAANAANNBBNBBNNM",
+    "MNNAANNAANAANNBBNBBNNM",
+    "MNNAANNAANAANNBBNBBNNM",
+    "MNWWWWWWWWWWWWWWWWWWNM",
+    "MMMMMMMMMMMMMMMMMMMMMM",
   ],
-  palette: { M: "#433A8A", A: c1, B: c2 },
+  palette: { M: "#3A3478", N: "#0E1030", A: c1, B: c2, W: "#9A93C9" },
 });
 
-export const conveyor: Sprite = {
-  rows: ["BBBBBBBBBBBBBBBBBBBBBBBB", "RYRYRYRYRYRYRYRYRYRYRYRY", "BBBBBBBBBBBBBBBBBBBBBBBB", ".L........L.........L..."],
-  palette: { B: "#433A8A", R: "#2B2470", Y: "#FFB347", L: "#5A47B0" },
-};
-
-export const stamp: Sprite = {
-  rows: ["..HHHH..", "..HHHH..", "...HH...", "...HH...", ".GGGGGG.", "GGGGGGGG"],
-  palette: { H: "#B98BFF", G: "#5CFF8A" },
-};
-
-export const bar: Sprite = {
+/** Pin board with sticky notes. */
+export const pinBoard: Sprite = {
   rows: [
-    "TTTTTTTTTTTTTTTTTTTTTTTT",
-    "WWWWWWWWWWWWWWWWWWWWWWWW",
-    "W.PPPP....PPPP....PPPP.W",
-    "W.PPPP....PPPP....PPPP.W",
-    "WWWWWWWWWWWWWWWWWWWWWWWW",
-    "W......................W",
+    "FFFFFFFFFFFFFFFFFF",
+    "FCCCCCCCCCCCCCCCCF",
+    "FCYYYCCPPPCCCGGGCF",
+    "FCYYYCCPPPCCCGGGCF",
+    "FCCCCCCCCCCCCCCCCF",
+    "FCCCPPPCCCYYYCCCCF",
+    "FCCCPPPCCCYYYCBBCF",
+    "FCCCCCCCCCCCCCBBCF",
+    "FFFFFFFFFFFFFFFFFF",
   ],
-  palette: { T: "#FF4FD8", W: "#3A2A7A", P: "#5A47B0" },
+  palette: { F: "#8A6A3A", C: "#C9A26A", Y: "#FFE07A", P: "#FF8AD8", G: "#7CF5C8", B: "#7AA8FF" },
+};
+
+export const sofa = (c: string): Sprite => ({
+  rows: [
+    "..CCCCCCCCCCCCCCCCCCCC..",
+    ".CCCCCCCCCCCCCCCCCCCCCC.",
+    ".CCCCCCCCCCcCCCCCCCCCCC.",
+    "CCCCCCCCCCCcCCCCCCCCCCCC",
+    "CcLLLLLLLLLLLLLLLLLLLLcC",
+    "CcLLLLLLLLLLLLLLLLLLLLcC",
+    "CcccccccccccccccccccccCC",
+    "cccccccccccccccccccccccc",
+    ".KK..................KK.",
+  ],
+  palette: { C: c, L: c, K: "#2E2766" },
+});
+
+export const coffeeTable: Sprite = {
+  rows: ["TTTTTTTTTTTT", "tttttttttttt", ".K........K.", ".K..CC....K.", ".K........K."],
+  palette: { T: "#7A64D8", K: "#2E2766", C: "#FFFFFF" },
+};
+
+export const conveyor: Sprite = {
+  rows: ["BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "RYRRYRRYRRYRRYRRYRRYRRYRRYRRYRRYRRYR", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", ".LL..........LL..........LL......LL.", ".LL..........LL..........LL......LL."],
+  palette: { B: "#4B4390", R: "#2B2470", Y: "#FFB347", L: "#3A3478" },
+};
+
+export const stampPress: Sprite = {
+  rows: [
+    "MMMMMMMMMMMM",
+    "MLLLLLLLLLLM",
+    "MMMMMMMMMMMM",
+    "....MMMM....",
+    "....MMMM....",
+    "...HHHHHH...",
+    "...HHHHHH...",
+    "...hhhhhh...",
+    "............",
+    "............",
+    ".GGGGGGGGGG.",
+    "GGGGGGGGGGGG",
+    "gggggggggggg",
+  ],
+  palette: { M: "#4B4390", L: "#FF4FD8", H: "#B98BFF", G: "#5CFF8A" },
+};
+
+export const bot = (color: string): Sprite => ({
+  rows: [
+    ".....AA.....",
+    ".....AA.....",
+    "...GGGGGG...",
+    "..GGGGGGGG..",
+    "..GNNNNNNG..",
+    "..GNENNENG..",
+    "..GNNNNNNG..",
+    "...GGGGGG...",
+    "....GGGG....",
+    "..GGGGGGGG..",
+    ".GGGTTTTGGG.",
+    ".G.GGGGGG.G.",
+    ".G.GGGGGG.G.",
+    "...gGGGGg...",
+    "...GG..GG...",
+    "..ggg..ggg..",
+  ],
+  palette: { A: color, G: "#B8B4E0", N: "#1A1440", E: color, T: color },
+});
+
+export const barCounter: Sprite = {
+  rows: [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "WPPPPPPPWPPPPPPPWPPPPPPPWPPPPPPPPW",
+    "WPPPPPPPWPPPPPPPWPPPPPPPWPPPPPPPPW",
+    "WPPPPPPPWPPPPPPPWPPPPPPPWPPPPPPPPW",
+    "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+  ],
+  palette: { T: "#FF4FD8", W: "#3A2A7A", P: "#4B3A9A", N: "#FF5470" },
+};
+
+export const stool: Sprite = {
+  rows: ["CCCCCC", "cccccc", "..MM..", "..MM..", "..MM..", ".MMMM.", "M....M"],
+  palette: { C: "#FF5470", M: "#433A8A" },
+};
+
+export const bottles: Sprite = {
+  rows: [
+    "FFFFFFFFFFFFFFFFFFFFFFFF",
+    "..A.....B....C....D.....",
+    "..A....BBB...C...DDD..E.",
+    ".AAA...BBB..CCC..DDD.EEE",
+    ".AAA...BBB..CCC..DDD.EEE",
+    ".AAA...BBB..CCC..DDD.EEE",
+    "FFFFFFFFFFFFFFFFFFFFFFFF",
+  ],
+  palette: { F: "#5A47B0", A: "#5CFF8A", B: "#FF4FD8", C: "#FFB347", D: "#7AA8FF", E: "#3EF5C8" },
 };
 
 export const glass = (c: string): Sprite => ({
-  rows: ["GGGGGG", ".GLLG.", "..GG..", "..GG..", ".GGGG."],
-  palette: { G: "#E9E6FF99", L: c },
+  rows: ["GGGGGG", "GLLLLG", ".GLLG.", "..GG..", "..GG..", ".GGGG."],
+  palette: { G: "#E9E6FFAA", L: c },
 });
 
+/** Window to space with stars and a small planet. */
 export const window_: Sprite = {
-  rows: ["FFFFFFFFFF", "FSSSSSSSSF", "FSSWSSSSSF", "FSSSSSSSWF", "FSWSSSSSSF", "FSSSSSWSSF", "FFFFFFFFFF"],
-  palette: { F: "#433A8A", S: "#0A0E2E", W: "#FFFFFF" },
+  rows: [
+    "FFFFFFFFFFFFFFFFFFFF",
+    "FNNNNNNNNNNNNNNNNNNF",
+    "FNNWNNNNNNNNNNNNWNNF",
+    "FNNNNNNNNNNPPPNNNNNF",
+    "FNNNNNNNNNPPPPpNNNNF",
+    "FNNNNNWNNNPPPppNNNNF",
+    "FNNNNNNNNNNppPNNNNNF",
+    "FNWNNNNNNNNNNNNNNNNF",
+    "FNNNNNNNNNNNNNNNWNNF",
+    "FNNNNNWNNNNNNNNNNNNF",
+    "FFFFFFFFFFFFFFFFFFFF",
+  ],
+  palette: { F: "#5A5AA8", N: "#0A0E2E", W: "#FFFFFF", P: "#FF8A5C" },
+};
+
+/** Projector base of the hologram table (the floating chart is CSS). */
+export const holoTable: Sprite = {
+  rows: ["..LLLLLLLLLLLLLLLL..", ".LBBBBBBBBBBBBBBBBL.", "MMMMMMMMMMMMMMMMMMMM", "mMMMMMMMMMMMMMMMMMMm", "...mMMMMMMMMMMMMm...", "....mmmmmmmmmmmm...."],
+  palette: { L: "#7AA8FF", B: "#3EF5C8", M: METAL },
+};
+
+export const greenScreen: Sprite = {
+  rows: ["KKKKKKKKKKKKKKKKKKKK", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "GGGGGGGGGGGGGGGGGGGG", "gGGGGGGGGGGGGGGGGGGg", "ggggggggggggggggggg."],
+  palette: { K: "#2B2470", G: "#2FBF6A" },
 };
