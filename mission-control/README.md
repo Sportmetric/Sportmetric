@@ -1,0 +1,155 @@
+# InnoMetrics · Mission Control
+
+A local dashboard that runs InnoMetrics like a game. It's a pixel-art space station where every room is one part of the business. Click a room to open its dashboard.
+
+It runs only on your own computer. Your data lives in one file, `data/mission.db`, and never goes into git.
+
+---
+
+## 1. Start it
+
+You need **Node.js 20.12 or newer** (download it from nodejs.org).
+
+```bash
+cd mission-control
+npm install          # first time only
+npm run dev
+```
+
+Then open **http://localhost:5173**.
+
+The first time, the station is filled with **demo data** so every room looks alive. Demo rows are labelled `DEMO`. When you're ready for real numbers, open **⛁ Data dock → Clear demo data**. It only deletes demo rows, never your own.
+
+Stop it with `Ctrl + C` in the terminal.
+
+> `npm run start` builds an optimised version and serves everything from http://localhost:8787. Use it if you want to leave it running all day.
+
+---
+
+## 2. The rooms
+
+| Room | What you do there |
+|---|---|
+| **Revenue Bay** | Income per channel (Skroutz, Retail partners, B2B, Website), 30-day chart, all orders. Add an order or import a CSV. Change an order's status right in the table. |
+| **Treasury** | Spend by category, monthly profit and margin, profit per product, the list of expenses. Add an expense, change its category, import a CSV. |
+| **Warehouse** | Stock per SKU (model, colour, EAN), low-stock alerts, cost vs price and margin per unit, factory orders. Setting a factory order to **Arrived** adds its units to stock. |
+| **Partner Lounge** | Mini-CRM: pipeline Lead → Contacted → Meeting → Proposal → Won/Lost, next follow-up date, notes. Follow-ups that are due show up here and in the ATTENTION box. |
+| **Content Studio** | Instagram and TikTok posts: board (idea → filming → editing → scheduled → posted), calendar, and a performance log you fill in from the apps' insights. |
+| **Factory / Approvals** | Everything the crew prepared. Each item has **Approve** and **Request revision**, plus an optional note. |
+| **Analytics** | Best sellers, channel mix, month-over-month growth, average order value, and the Analyst's weekly summary. |
+| **Chill / Bar** | Coming soon. |
+
+The **top bar** always shows revenue and spend this month, net profit, orders today, low-stock SKUs, pending approvals and follow-ups due. Click any number to jump to its room.
+
+### How the numbers work
+- Prices are entered **including VAT** (24%, set in the config).
+- **Order profit** = price without VAT − Skroutz fee (Skroutz orders only) − product cost − shipping we paid.
+- **Product cost** = the average landed cost from your stock purchases (or the SKU's cost if there are none yet).
+- **Net profit** = order profit − operating spend. *Stock purchases* are not operating spend: they count as product cost when the units are sold.
+- **Stock** = purchases + corrections − units in orders (cancelled and returned orders don't count).
+
+---
+
+## 3. The crew (agents)
+
+| Agent | Room | What it prepares |
+|---|---|---|
+| Treasurer | Treasury | A category for each new expense; flags amounts far above normal and possible duplicates |
+| Quartermaster | Warehouse | A reorder when a SKU drops below its threshold, sized to cover 60 days of sales |
+| Diplomat | Partner Lounge | A short follow-up email (in first person, "I") for every partner whose follow-up is due |
+| Storyteller | Content Studio | 3 smartglasses post ideas a week, based on what's selling |
+| Analyst | Analytics | A short weekly summary of the numbers |
+
+**Nothing is ever sent, posted or ordered automatically.** Agents only write to the Approvals queue. Approving only changes things inside this app:
+
+- **Email**: logs it on the partner and moves the next follow-up a week ahead. Then use **Open in my mail app** to send it yourself.
+- **Reorder**: adds a *draft* factory order to the Warehouse. You still place it with the factory.
+- **Post idea**: adds it to the Content Studio as an idea.
+- **Expense category / check**: saves the category, or marks the expense as checked.
+
+**Request revision** sends a draft back. The agent makes a new version (v2) right away and shows your note.
+
+Agents run on their own schedule while the app is open (see `agents` in `mission.config.ts`). You can also press **▶ run** next to any crew member, or **Run all agents now** in Approvals.
+
+---
+
+## 4. Importing data
+
+Open **⛁ Data dock** (top right) or use the **Import CSV** buttons in each room.
+
+1. Click **template** next to Orders, Expenses or Inventory to download an example file.
+2. Fill it in with Excel or Google Sheets and save it as **CSV**.
+3. Click **Import** and pick the file.
+
+| File | Columns | Notes |
+|---|---|---|
+| Orders | `order_number, date, channel, customer, sku, qty, unit_price, status, shipping_cost` | One row per product. Rows with the same `order_number` become one order. Importing the same order again updates it instead of duplicating it. `channel` is skroutz / retail / b2b / website. |
+| Expenses | `date, supplier, description, amount, category` | `category` can be empty: the Treasurer suggests one. |
+| Inventory | `sku, model, color, category, ean, unit_cost, price, wholesale_price, stock, low_stock_threshold` | Creates or updates SKUs. If you fill in `stock`, the app records a stock count so the number matches. |
+
+Both date styles work (`2026-11-30` or `30/11/2026`), and both number styles (`1234.50` or `1.234,50 €`). Rows the app can't read are listed with the reason.
+
+**From the old Control Center (`dashboard/`):** go to *Settings → Export backup* there, then *Data dock → Import backup* here, or run:
+
+```bash
+npm run import:backup -- path/to/backup.json
+```
+
+This brings in products, stock, shipments, orders, expenses, partners (with notes) and content. Running it again updates the same rows instead of duplicating them.
+
+---
+
+## 5. Settings
+
+Everything you might want to change is in **`mission.config.ts`**: VAT, Skroutz commission, channels, expense categories (and the keywords the Treasurer uses), low-stock threshold, reorder rules, partner stages, agent schedules, colours, your email signature.
+
+Keys for integrations go in **`.env.local`**. Copy `.env.example` to `.env.local` and fill in only what you use. `.env.local` is ignored by git.
+
+---
+
+## 6. Adding things
+
+### A new room
+1. Create `src/rooms/MyRoom.tsx` (copy `ChillBar.tsx` as a starting point).
+2. Add it to `ROOM_VIEWS` in `src/App.tsx`.
+3. Add an entry to `ROOMS` in `src/station/rooms.tsx`: name, colour, position on the 4 × 3 grid (`area`), phone order, and decoration.
+4. If it needs data, add a `GET` route in `server/api/routes.ts` and load it with `useApi("/your-route")`.
+
+### A new agent
+1. Create `server/agents/myagent.ts` (copy `analyst.ts`). `run()` gets a snapshot of all data and returns drafts. Give each draft a unique `dedupeKey`, so the same suggestion isn't made twice.
+2. Add it to `AGENTS` in `server/agents/index.ts`.
+3. Give it a schedule under `agents` in `mission.config.ts`.
+4. If Approve should *do* something, add a `case` for its `kind` in `server/agents/actions.ts`.
+
+It appears in the CREW sidebar automatically. To put it in a room, set `room` to the room id and `agent` on that room.
+
+### A real integration
+Each service is one file in `server/adapters/` (Skroutz orders, Gmail drafts, Instagram and TikTok stats). They're stubs with a `TODO` showing where the API call goes and what shape to return. Add the key to `.env.local`, fill in the function, and the **Sync** button in the Data dock comes alive. Skroutz orders go through the same importer as the CSV, so SKU matching and de-duplication come for free.
+
+### Art
+All pixel art is drawn as text in `src/station/sprites.ts` (one character = one pixel). Change a drawing there, or replace it with an `<img>` in `src/station/rooms.tsx`.
+
+### Database changes
+Edit `server/db/schema.ts`, run `npm run db:generate`, and restart. The change is applied automatically.
+
+---
+
+## Folder map
+
+```
+mission.config.ts      all settings
+server/
+  index.ts             starts the API (port 8787) and the agent scheduler
+  db/                  schema, migrations, demo data
+  api/routes.ts        every endpoint the rooms use
+  agents/              the crew + what Approve does (actions.ts)
+  adapters/            one file per integration
+  lib/                 business maths (metrics.ts), CSV/backup import
+src/
+  station/             station map, room layout, sprites
+  shell/               top bar, CREW + ATTENTION sidebar, Data dock
+  rooms/               one dashboard per room
+data/mission.db        your data (not in git; back it up by copying this file)
+```
+
+**Backups:** stop the app and copy `data/mission.db` somewhere safe. To restore, put it back.
