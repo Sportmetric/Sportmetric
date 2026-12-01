@@ -5,20 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,web -c magenta,cyan \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "tsx watch --clear-screen=false server/index.ts",
+    "dev:api": "tsx watch --clear-screen=false --no-warnings=ExperimentalWarning server/index.ts",
     "dev:web": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "db:generate": "drizzle-kit generate",
-    "import:backup": "tsx scripts/import-backup.ts",
-    "start": "npm run build && tsx server/index.ts"
+    "import:backup": "tsx --no-warnings=ExperimentalWarning scripts/import-backup.ts",
+    "start": "npm run build && tsx --no-warnings=ExperimentalWarning server/index.ts"
   },
   "dependencies": {
     "@fontsource/orbitron": "5.1.0",
     "@fontsource/press-start-2p": "5.1.0",
     "@fontsource/space-mono": "5.1.0",
     "@hono/node-server": "1.13.7",
-    "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.38.3",
     "hono": "4.6.14",
     "papaparse": "5.4.1",
@@ -27,7 +26,6 @@
     "recharts": "2.13.3"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "9.6.0",
     "@types/node": "22.10.2",
     "@types/papaparse": "5.3.15",
     "@types/react": "18.3.12",
@@ -43,6 +41,6 @@
     "vite": "5.4.11"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   }
 }

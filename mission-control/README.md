@@ -8,7 +8,7 @@ It runs only on your own computer. Your data lives in one file, `data/mission.db
 
 ## 1. Start it
 
-You need **Node.js 22 or newer** (download the LTS version from nodejs.org).
+You need **Node.js 22.13 or newer** (any current version is fine) (download the LTS version from nodejs.org).
 
 **Easiest:** double-click **`START-WINDOWS.bat`** (Windows) or **`START-MAC.command`** (Mac) in this folder. The first time it installs everything (1–2 minutes), then opens the browser by itself. Keep the black window open while you use the app.
 

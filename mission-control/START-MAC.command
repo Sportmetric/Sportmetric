@@ -8,10 +8,8 @@ if ! command -v npm >/dev/null 2>&1; then
   read -p "Press Enter to close..."
   exit 1
 fi
-if [ ! -d node_modules/vite ]; then
-  echo "  First start: installing, this takes 1-3 minutes..."
-  npm install || { echo "  *** Installation failed. Send a screenshot of this window to Claude. ***"; read -p "Press Enter to close..."; exit 1; }
-fi
+echo "  Getting ready (the first time this takes 1-3 minutes, after that a few seconds)..."
+npm install --no-audit --no-fund || { echo "  *** Installation failed. Send a screenshot of this window to Claude. ***"; read -p "Press Enter to close..."; exit 1; }
 echo ""
 echo "  Mission Control is starting. Keep this window open while you use it."
 echo "  To stop it, close this window."

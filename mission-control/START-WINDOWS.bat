@@ -13,18 +13,16 @@ if errorlevel 1 (
   exit /b
 )
 
-if not exist node_modules\vite (
+echo.
+echo  Getting ready (the first time this takes 1-3 minutes, after that a few seconds)...
+echo.
+call npm install --no-audit --no-fund
+if errorlevel 1 (
   echo.
-  echo  First start: installing. This takes 1-3 minutes, please wait...
+  echo  *** Installation failed. Take a photo of this window and send it to Claude. ***
   echo.
-  call npm install
-  if errorlevel 1 (
-    echo.
-    echo  *** Installation failed. Take a photo of this window and send it to Claude. ***
-    echo.
-    pause
-    exit /b
-  )
+  pause
+  exit /b
 )
 
 echo.
