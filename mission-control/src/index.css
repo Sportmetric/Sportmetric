@@ -1,0 +1,307 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --navy: #0a0e2e;
+  --deep: #140b3a;
+  --purple: #3a1470;
+  --pink: #ff4fd8;
+  --teal: #3ef5c8;
+  --amber: #ffb347;
+  --green: #5cff8a;
+  --blue: #7aa8ff;
+  --red: #ff5470;
+  --ink: #e9e6ff;
+  --dim: #9a93c9;
+  --panel: rgba(16, 10, 48, 0.82);
+  --line: rgba(255, 79, 216, 0.35);
+}
+
+html {
+  background: #140b3a;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: linear-gradient(160deg, var(--navy) 0%, var(--deep) 45%, var(--purple) 100%) fixed;
+  color: var(--ink);
+  font-family: "Space Mono", ui-monospace, monospace;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Starfield: three layers of tiny pixels drifting slowly. */
+.stars,
+.stars::before,
+.stars::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+.stars {
+  z-index: 0;
+  background-image: radial-gradient(1px 1px at 20px 30px, #fff8, transparent), radial-gradient(1px 1px at 140px 80px, #fff6, transparent),
+    radial-gradient(2px 2px at 260px 160px, #ff4fd877, transparent), radial-gradient(1px 1px at 330px 20px, #fff7, transparent),
+    radial-gradient(1px 1px at 90px 200px, #3ef5c866, transparent);
+  background-size: 360px 240px;
+  animation: drift 120s linear infinite;
+}
+.stars::before {
+  content: "";
+  background-image: radial-gradient(1px 1px at 50px 120px, #fff5, transparent), radial-gradient(2px 2px at 210px 40px, #7aa8ff66, transparent);
+  background-size: 280px 300px;
+  animation: drift 200s linear infinite reverse;
+}
+@keyframes drift {
+  to {
+    background-position: -720px 240px;
+  }
+}
+
+.font-pixel {
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+.font-wide {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Panels with a neon edge and stepped "pixel" corners. */
+.panel {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  box-shadow: 0 0 0 2px #0006, 0 0 18px -4px rgba(255, 79, 216, 0.45), inset 0 0 24px rgba(122, 168, 255, 0.06);
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
+}
+.neon {
+  --c: var(--pink);
+  border: 2px solid var(--c);
+  box-shadow: 0 0 6px var(--c), 0 0 18px -2px var(--c), inset 0 0 14px -4px var(--c);
+}
+.glow-text {
+  text-shadow: 0 0 6px currentColor, 0 0 16px currentColor;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 px-3 py-2 font-pixel text-[10px] uppercase transition select-none;
+  border: 2px solid var(--c, var(--teal));
+  color: var(--c, var(--teal));
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: 3px 3px 0 0 #0009;
+}
+.btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--c, var(--teal)) 18%, transparent);
+  box-shadow: 0 0 12px -2px var(--c, var(--teal)), 3px 3px 0 0 #0009;
+}
+.btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 #0009;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.btn-solid {
+  background: var(--c, var(--teal));
+  color: #120a30;
+}
+.btn-solid:hover:not(:disabled) {
+  background: var(--c, var(--teal));
+  filter: brightness(1.1);
+}
+
+.input {
+  @apply w-full bg-black/30 px-2 py-1.5 text-[13px] text-ink outline-none;
+  border: 2px solid rgba(154, 147, 201, 0.35);
+}
+.input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 10px -3px var(--teal);
+}
+select.input option {
+  background: #140b3a;
+}
+
+table.grid-table {
+  @apply w-full text-left text-[12.5px];
+  min-width: 680px;
+  border-collapse: collapse;
+}
+.grid-table th {
+  @apply font-pixel text-[9px] uppercase text-dim font-normal py-2 px-2 whitespace-nowrap;
+  border-bottom: 2px solid rgba(255, 79, 216, 0.3);
+  position: sticky;
+  top: 0;
+  background: #150c3d;
+}
+.grid-table td {
+  @apply py-1.5 px-2 align-top;
+  border-bottom: 1px dashed rgba(154, 147, 201, 0.18);
+}
+.grid-table tr:hover td {
+  background: rgba(62, 245, 200, 0.05);
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #ff4fd855 transparent;
+}
+
+/* ---------- station map ---------- */
+.room {
+  --c: var(--pink);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(10, 8, 40, 0.92), rgba(28, 12, 70, 0.92));
+  border: 3px solid var(--c);
+  box-shadow: 0 0 8px var(--c), 0 0 26px -6px var(--c), inset 0 0 30px -10px var(--c);
+  transition: transform 0.15s steps(3), box-shadow 0.2s;
+}
+.room:hover,
+.room:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 0 12px var(--c), 0 0 40px -4px var(--c), inset 0 0 40px -10px var(--c);
+  outline: none;
+}
+/* back wall panels + floor */
+.room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.035) 2px, transparent 2px), linear-gradient(rgba(255, 255, 255, 0.03) 2px, transparent 2px);
+  background-size: 48px 48px;
+  pointer-events: none;
+}
+.room .floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  background: repeating-linear-gradient(90deg, #2a1c5e 0 16px, #24174f 16px 32px);
+  border-top: 3px solid color-mix(in srgb, var(--c) 60%, #000);
+}
+
+.walker {
+  position: absolute;
+  bottom: 14px;
+  animation: walk var(--dur, 9s) steps(36) infinite alternate;
+  z-index: 3;
+}
+.walker .flip {
+  animation: face var(--dur, 9s) steps(1) infinite;
+}
+@keyframes walk {
+  from {
+    left: var(--from, 10%);
+  }
+  to {
+    left: var(--to, 70%);
+  }
+}
+@keyframes face {
+  0%,
+  49.9% {
+    transform: scaleX(1);
+  }
+  50%,
+  100% {
+    transform: scaleX(-1);
+  }
+}
+.frame-a {
+  animation: frameA 0.5s steps(1) infinite;
+}
+.frame-b {
+  animation: frameB 0.5s steps(1) infinite;
+}
+@keyframes frameA {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes frameB {
+  0%,
+  49% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+.bob {
+  animation: bob 1.2s steps(2) infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.blink {
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.float {
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.zoom-in {
+  animation: zoomIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.fade-in {
+  animation: fadeIn 0.25s ease both;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
