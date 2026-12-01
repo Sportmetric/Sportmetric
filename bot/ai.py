@@ -87,7 +87,7 @@ def _catalog(store: Store) -> str:
     for p in store.get("products"):
         alias = domain.PRODUCT_ALIASES.get(p["id"], "")
         rows.append(f"- {p['id']}: {domain.product_name(store, p['id'])} | EAN {p.get('ean') or '—'}"
-                    f" | χονδρική {p.get('wholesalePrice')} €{' | λέγεται και: ' + alias if alias else ''}")
+                    f" | χονδρική {p['wholesalePrice'] if p.get('wholesalePrice') is not None else '—'} €{' | λέγεται και: ' + alias if alias else ''}")
     return "\n".join(rows)
 
 
@@ -117,6 +117,7 @@ SYSTEM = """Είσαι ο βοηθός του ιδιοκτήτη της Innometr
 - partner_sale: ο συνεργάτης πούλησε από το απόθεμα που του έχουμε δώσει (π.χ. «Ο Χοντός πούλησε 3 ηλίου»).
 - partner_return: ο συνεργάτης μάς επέστρεψε εμπόρευμα.
 - stock_receive: παραλαβή εμπορεύματος στην κεντρική αποθήκη (π.χ. «Ήρθαν 30 φωτοχρωμικά από το εργοστάσιο»).
+  Αν λέει «ήρθε η αποστολή/η παραγγελία από το εργοστάσιο» χωρίς προϊόντα, άφησε το lines κενό.
 - stock_adjust: διόρθωση αποθέματος (ελαττωματικά, δείγματα, καταμέτρηση). qty αρνητικό για μείωση.
 - expense: πλήρωσε κάτι (ποσό, κατηγορία, περιγραφή, προμηθευτής, ημερομηνία).
 - reminder: θέλει υπενθύμιση σε συγκεκριμένη στιγμή.
@@ -154,7 +155,12 @@ SYSTEM = """Είσαι ο βοηθός του ιδιοκτήτη της Innometr
 
 def _context(store: Store) -> str:
     n = now()
-    return (f"Τώρα: {domain.WEEKDAYS_EL[n.weekday()]} {n:%Y-%m-%d %H:%M} (ώρα Ελλάδας)\n\n"
+    ships = "\n".join(
+        f"- {sh.get('reference', '')} από {sh.get('supplier', '')}, άφιξη {sh.get('eta', '')}: "
+        + ", ".join(f"{i['qty']}× {i['productId']}" for i in sh["items"])
+        for sh in store.get("shipments") if sh.get("status") != "Arrived") or "(καμία)"
+    return (f"Τώρα: {domain.WEEKDAYS_EL[n.weekday()]} {n:%Y-%m-%d %H:%M} (ώρα Ελλάδας)\n"
+            f"ΑΝΟΙΧΤΕΣ ΑΠΟΣΤΟΛΕΣ ΑΠΟ ΠΡΟΜΗΘΕΥΤΕΣ:\n{ships}\n\n"
             f"ΚΑΤΑΛΟΓΟΣ ΠΡΟΪΟΝΤΩΝ:\n{_catalog(store)}\n\nΣΥΝΕΡΓΑΤΕΣ:\n{_partners(store)}\n\nΕΠΑΦΕΣ:\n{_contacts(store)}")
 
 

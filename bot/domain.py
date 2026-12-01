@@ -250,6 +250,29 @@ def build_proposal(store: Store, intent) -> Proposal:
     if a == "stock_receive":
         date = _date(intent)
         rows = []
+        open_ships = [sh for sh in store.get("shipments") if sh.get("status") != "Arrived"]
+        wanted = {(l.product_id, l.qty) for l in (intent.lines or []) if l.qty and l.qty > 0}
+        # Αν η παραλαβή είναι ακριβώς μια ανοιχτή αποστολή του Control Center (ή δεν είπες προϊόντα και υπάρχει
+        # μόνο μία ανοιχτή), την κλείνουμε όπως το «Mark arrived» του dashboard: ίδιο κόστος, μεταφορικά μοιρασμένα.
+        ship = next((sh for sh in open_ships if {(i["productId"], i["qty"]) for i in sh["items"]} == wanted), None)
+        if ship is None and not wanted and len(open_ships) == 1:
+            ship = open_ships[0]
+        if ship:
+            units = sum(i["qty"] for i in ship["items"]) or 1
+            freight = (ship.get("freightCost") or 0) / units
+            for i in ship["items"]:
+                mv = {"id": new_id("stk"), "date": date, "productId": i["productId"], "qty": i["qty"], "type": "purchase",
+                      "note": f"Shipment {ship.get('reference', '')}"}
+                if i.get("unitCost") is not None:
+                    mv["unitCost"] = round(i["unitCost"] + freight, 2)
+                changes.append({"collection": "stockMovements", "after": mv})
+                rows.append(f"• {i['qty']} × {product_name(store, i['productId'])}"
+                            + (f" (κόστος {eur(mv['unitCost'])}/τεμ. με μεταφορικά)" if "unitCost" in mv else ""))
+            changes.append({"collection": "shipments", "after": {**ship, "status": "Arrived"}})
+            text = (f"📥 <b>Παραλαβή αποστολής</b>\nΑπό: {h(ship.get('supplier') or '—')} · {h(ship.get('reference') or '')}\n"
+                    f"Ημερομηνία: {date_el(date)}\n" + "\n".join(rows)
+                    + "\n\nΚεντρική αποθήκη ➕ · η αποστολή κλείνει ως «Arrived»")
+            return Proposal(a, text, changes, warnings)
         for l in _lines(store, intent):
             prod = store.find("products", l.product_id)
             cost = l.unit_price if l.unit_price else prod.get("cost")
@@ -259,6 +282,12 @@ def build_proposal(store: Store, intent) -> Proposal:
                 mv["unitCost"] = float(cost)
             changes.append({"collection": "stockMovements", "after": mv})
             rows.append(f"• {l.qty} × {product_name(store, l.product_id)}" + (f" (κόστος {eur(cost)}/τεμ.)" if cost is not None else ""))
+        lp = {pid for pid, _ in wanted}
+        for sh in open_ships:
+            if lp & {i["productId"] for i in sh["items"]}:
+                what = ", ".join(f"{i['qty']} {product_name(store, i['productId'])}" for i in sh["items"])
+                warnings.append(f"Υπάρχει ανοιχτή αποστολή {sh.get('reference', '')} ({what}). Αν είναι μέρος της, "
+                                "κλείσ' τη στο Control Center χωρίς «Mark arrived», για να μη μετρηθεί δύο φορές.")
         text = f"📥 <b>Παραλαβή εμπορεύματος</b>\nΗμερομηνία: {date_el(date)}\n" + "\n".join(rows) + "\n\nΚεντρική αποθήκη ➕"
         return Proposal(a, text, changes, warnings)
 
