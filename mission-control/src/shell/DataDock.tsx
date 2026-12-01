@@ -3,6 +3,7 @@ import { Btn, CsvImport, Modal, useAction, useToast } from "../components/ui";
 import { send, useApi } from "../lib/api";
 import type { ShellState } from "./types";
 import { TelegramSetup } from "./TelegramSetup";
+import { SocialSetup } from "./SocialSetup";
 
 export function DataDock({ open, onClose, state }: { open: boolean; onClose: () => void; state: ShellState | null }) {
   const act = useAction();
@@ -26,6 +27,8 @@ export function DataDock({ open, onClose, state }: { open: boolean; onClose: () 
     <Modal open={open} onClose={onClose} title="Data dock" wide>
       <div className="space-y-5 text-[12.5px]">
         <TelegramSetup />
+
+        <SocialSetup />
 
         <section>
           <h4 className="mb-2 font-pixel text-[9px] text-teal">IMPORT CSV</h4>

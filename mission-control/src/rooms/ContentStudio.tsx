@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { config, type PostStatus } from "../../mission.config";
 import { Badge, Btn, DemoTag, Empty, Field, Modal, Panel, StatCard, Tabs, useAction } from "../components/ui";
-import { send, useApi } from "../lib/api";
+import { send, sendForm, useApi } from "../lib/api";
 import { addDays, fmtDate, fmtDateShort, fmtNum, fmtPct, todayISO } from "../lib/format";
 import type { ShellState } from "../shell/types";
 
@@ -25,6 +25,9 @@ interface Post {
   product: string | null;
   createdBy: string;
   isDemo: boolean;
+  socialId: string | null;
+  socialStatus: string | null;
+  socialInfo: string | null;
   metrics: Metric[];
   latest: Metric | null;
 }
@@ -92,6 +95,7 @@ export function ContentStudio(_: { state: ShellState | null }) {
                         <DemoTag on={p.isDemo} />
                       </div>
                       {p.product && <div className="text-[10.5px] text-dim">{p.product}</div>}
+                      <SocialBadge p={p} />
                       {p.latest && (
                         <div className="mt-1 text-[10.5px] text-teal">
                           {fmtNum(p.latest.views)} views · {fmtPct(engagement(p.latest), 1)} eng.
@@ -294,6 +298,7 @@ function PostForm({ post, products, onClose, onDelete }: { post: Post | null; pr
           <textarea className="input min-h-[90px]" value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} />
         </Field>
       </div>
+      {post && <SendToSocial post={post} />}
       {post && post.metrics.length > 0 && (
         <div className="mt-3 text-[11px] text-dim">
           Stats logged {post.metrics.length}× · last {fmtDate(post.metrics[0].date)}: {fmtNum(post.metrics[0].views)} views
@@ -337,5 +342,115 @@ function LogStats({ post, onClose }: { post: Post; onClose: () => void }) {
         </Btn>
       </div>
     </Modal>
+  );
+}
+
+const SOCIAL: Record<string, { label: string; color: string }> = {
+  new: { label: "with the posting bot: caption coming", color: "#7AA8FF" },
+  needs_platform: { label: "posting bot needs a platform", color: "#FFB347" },
+  awaiting_approval: { label: "approve it in the posting bot", color: "#FFB347" },
+  approved: { label: "approved, will post on time", color: "#3EF5C8" },
+  published: { label: "published", color: "#5CFF8A" },
+  failed: { label: "posting failed", color: "#FF5470" },
+  rejected: { label: "rejected", color: "#9A93C9" },
+};
+
+function SocialBadge({ p }: { p: Post }) {
+  if (!p.socialId) return null;
+  const s = SOCIAL[p.socialStatus ?? "new"] ?? { label: p.socialStatus ?? "", color: "#9A93C9" };
+  return (
+    <div className="mt-1 font-pixel text-[7px] uppercase leading-relaxed" style={{ color: s.color }}>
+      📤 {p.socialId} · {s.label}
+    </div>
+  );
+}
+
+/** Hand a post to the social posting bot, or show where it is in that bot's queue. */
+function SendToSocial({ post }: { post: Post }) {
+  const act = useAction();
+  const { data: bot } = useApi<{ connected: boolean; username: string | null }>("/social");
+  const [file, setFile] = useState<File | null>(null);
+  const [targets, setTargets] = useState<string[]>([post.platform === "TikTok" ? "tiktok" : "instagram"]);
+  const [caption, setCaption] = useState(post.caption);
+  const [when, setWhen] = useState(post.date ? `${post.date}T19:00` : "");
+  const [busy, setBusy] = useState(false);
+
+  if (post.socialId) {
+    const info = JSON.parse(post.socialInfo || "{}");
+    const s = SOCIAL[post.socialStatus ?? "new"];
+    return (
+      <div className="mt-4 border-2 border-pink/40 bg-pink/5 p-3 text-[12px]">
+        <div className="font-pixel text-[8px] text-pink">📤 SENT TO THE POSTING BOT AS {post.socialId}</div>
+        <div className="mt-1" style={{ color: s?.color }}>
+          {s?.label ?? post.socialStatus}
+          {info.scheduledAt && ` · ${new Date(info.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}
+        </div>
+        {Object.entries(info.platforms ?? {}).map(([k, v]: [string, any]) => (
+          <div key={k} className="mt-1">
+            {k}: {v.status}
+            {v.url && (
+              <a className="ml-2 text-teal underline" href={v.url} target="_blank" rel="noreferrer">
+                open
+              </a>
+            )}
+            {v.note && <span className="ml-2 text-dim">{v.note}</span>}
+            {v.error && <span className="ml-2 text-red">{v.error}</span>}
+          </div>
+        ))}
+        <p className="mt-1 text-[11px] text-dim">Approve, edit the caption or change the time in the posting bot's Telegram chat. This updates every 10 minutes.</p>
+      </div>
+    );
+  }
+  if (!bot?.connected)
+    return <p className="mt-4 text-[11px] text-dim">📤 To post this to Instagram / TikTok, connect the posting bot in the Data dock.</p>;
+
+  const toggle = (t: string) => setTargets((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
+  const tooBig = !!file && file.size > 20 * 1024 * 1024;
+  const go = async () => {
+    if (!file) return;
+    const form = new FormData();
+    form.set("video", file);
+    form.set("targets", targets.join(","));
+    form.set("caption", caption);
+    form.set("title", post.title);
+    form.set("when", when ? when.replace("T", " ") : "");
+    setBusy(true);
+    await act(() => sendForm<{ id: string }>(`/posts/${post.id}/send`, form), (r) => `Sent to the posting bot as ${r.id}. The draft arrives in its chat within the hour.`);
+    setBusy(false);
+  };
+  return (
+    <div className="mt-4 border-2 border-pink/40 p-3">
+      <div className="mb-2 font-pixel text-[8px] text-pink">📤 SEND TO INSTAGRAM / TIKTOK</div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Video (max 20 MB)" className="sm:col-span-2">
+          <input type="file" accept="video/*" className="input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {tooBig && <span className="text-[11px] text-red">Over 20 MB: export it smaller first.</span>}
+        </Field>
+        <Field label="Where">
+          <div className="flex gap-3 pt-1 text-[12.5px]">
+            {[
+              ["instagram", "Instagram"],
+              ["tiktok", "TikTok"],
+            ].map(([id, label]) => (
+              <label key={id} className="flex items-center gap-1.5">
+                <input type="checkbox" checked={targets.includes(id)} onChange={() => toggle(id)} /> {label}
+              </label>
+            ))}
+          </div>
+        </Field>
+        <Field label="Preferred time (optional)">
+          <input type="datetime-local" className="input" value={when} onChange={(e) => setWhen(e.target.value)} />
+        </Field>
+        <Field label="Caption idea (the bot writes the final one)" className="sm:col-span-2">
+          <textarea className="input min-h-[60px]" value={caption} onChange={(e) => setCaption(e.target.value)} />
+        </Field>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="text-[11px] text-dim">Nothing is posted until you Approve in the posting bot's chat.</span>
+        <Btn color="#FF4FD8" solid disabled={!file || tooBig || !targets.length || busy} onClick={go}>
+          {busy ? "Sending…" : "📤 Send"}
+        </Btn>
+      </div>
+    </div>
   );
 }

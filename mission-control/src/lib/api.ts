@@ -46,3 +46,12 @@ export function useApi<T>(path: string, pollMs = 0) {
   }, [load, pollMs]);
   return { data, error, reload: load };
 }
+
+/** Upload a form with files (e.g. a video). */
+export async function sendForm<T = any>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(`/api${path}`, { method: "POST", body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  refreshAll();
+  return data as T;
+}

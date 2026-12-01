@@ -15,6 +15,13 @@
       "when": 1796166234582,
       "tag": "0001_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796167705321,
+      "tag": "0002_social_handoff",
+      "breakpoints": true
     }
   ]
 }

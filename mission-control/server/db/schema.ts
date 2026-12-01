@@ -126,6 +126,10 @@ export const posts = sqliteTable("posts", {
   status: text("status").notNull().default("idea"), // idea | filming | editing | scheduled | posted
   productId: text("product_id"),
   createdBy: text("created_by").notNull().default("me"),
+  /** Hand-off to the social posting bot: its post id (e.g. "P12"), last known status and links. */
+  socialId: text("social_id"),
+  socialStatus: text("social_status"),
+  socialInfo: text("social_info"),
   isDemo: demo(),
 });
 

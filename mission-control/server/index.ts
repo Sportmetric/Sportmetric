@@ -12,6 +12,7 @@ const { isEmpty, seedDemo } = await import("./db/seed");
 const { api } = await import("./api/routes");
 const { startScheduler } = await import("./agents/runner");
 const { startTelegram } = await import("./notify/telegram");
+const { startSocialSync } = await import("./notify/socialbot");
 
 // First run: fill the station with demo data (unless you cleared it on purpose before).
 if (isEmpty() && sqlite.pragma("user_version", { simple: true }) === 0) {
@@ -29,3 +30,4 @@ const port = Number(process.env.PORT) || config.server.port;
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => console.log(`[api] Mission Control API on http://localhost:${port}/api`));
 startScheduler();
 startTelegram();
+startSocialSync();

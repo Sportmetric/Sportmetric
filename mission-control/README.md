@@ -41,6 +41,17 @@ The agents run early in the morning (06:00–06:40, see `agents` in `mission.con
 
 **The computer has to be on** for this to work, because the app runs on it. Double-click **`INSTALL-AUTOSTART-WINDOWS.bat`** once: Mission Control then starts by itself when you log in, and it can also stop the computer from sleeping while plugged in. `REMOVE-AUTOSTART-WINDOWS.bat` undoes it. If the computer was asleep at 06:00, the crew runs as soon as it wakes up.
 
+## Post to Instagram & TikTok
+
+Posting goes through your existing **InnoMetrics posting bot** (the `social/` bot that already posts from the cloud), so posts go out even when this computer is off.
+
+1. **⛁ Data dock → Posting bot**: paste the posting bot's token and chat id (the values of `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the "InnoMetrics social" environment) and press **Connect**.
+2. In the **Content Studio**, open a post and use **📤 Send to Instagram / TikTok**: pick the video (max 20 MB), the platforms, an optional preferred time and a caption idea.
+3. Mission Control puts the video in the posting bot's chat and adds it to its queue. Within the hour the bot writes the final caption and time and asks you to **Approve** in its chat, as usual. Then it posts.
+4. Mission Control checks the queue every 10 minutes: the post shows *approve it in the posting bot*, then *approved*, then *published* with the link, and moves to **posted** on the board.
+
+Mission Control never reads the posting bot's messages (that stays the bot's job); it only adds to the queue, using the same pinned-file format and merge rules as the bot.
+
 ## 2. The rooms
 
 | Room | What you do there |

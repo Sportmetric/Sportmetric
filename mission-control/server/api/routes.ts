@@ -8,6 +8,7 @@ import { clearDemo, demoRowCount, seedDemo } from "../db/seed";
 import { AGENTS } from "../agents";
 import { approve, requestRevision } from "../agents/decide";
 import * as telegram from "../notify/telegram";
+import * as social from "../notify/socialbot";
 import { runAgent } from "../agents/runner";
 import { ADAPTERS } from "../adapters";
 import { importControlCenterBackup, importExpenses, importInventory, importOrders } from "../lib/importers";
@@ -380,6 +381,27 @@ api.post("/demo/load", (c) => {
   for (const a of AGENTS) runAgent(a.id);
   return c.json({ ok: true });
 });
+// ---------------- social posting bot (Instagram / TikTok) ----------------
+api.get("/social", (c) => c.json(social.status()));
+api.post("/social/connect", async (c) => {
+  const b = await c.req.json();
+  return c.json(await social.connect(b.token ?? "", b.chatId ?? ""));
+});
+api.post("/social/disconnect", (c) => {
+  social.disconnect();
+  return c.json({ ok: true });
+});
+api.post("/social/sync", async (c) => c.json(await social.syncStatuses()));
+api.post("/posts/:id/send", async (c) => {
+  const body = await c.req.parseBody();
+  const video = body.video;
+  if (!(video instanceof File)) throw new Error("Choose a video file");
+  const targets = String(body.targets ?? "")
+    .split(",")
+    .filter((t): t is "instagram" | "tiktok" => t === "instagram" || t === "tiktok");
+  return c.json(await social.sendPost({ postId: c.req.param("id"), video, targets, caption: String(body.caption ?? ""), title: String(body.title ?? ""), when: String(body.when ?? "") }));
+});
+
 // ---------------- telegram ----------------
 api.get("/telegram", (c) => c.json(telegram.status()));
 api.post("/telegram/connect", async (c) => c.json(await telegram.connect((await c.req.json()).token ?? "")));
