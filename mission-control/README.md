@@ -30,6 +30,17 @@ Stop it with `Ctrl + C` in the terminal.
 
 ---
 
+## Approve from your phone (Telegram) while you sleep
+
+1. **⛁ Data dock → Telegram**: create a new bot with **@BotFather** (`/newbot`), paste its token, and press **Connect**.
+2. Open the pairing link it shows on your phone and tap **Start**. Only that chat can use the bot.
+3. From then on every new draft arrives in Telegram with **✅ Approve** and **↺ Revise** buttons. After Revise, write a short note (or tap Skip) and the agent sends a new version.
+4. Bot commands: `/status` (today's numbers), `/pending` (everything waiting), `/run` (run the crew now).
+
+The agents run early in the morning (06:00–06:40, see `agents` in `mission.config.ts`), and a summary arrives at 08:30. Messages sent during quiet hours (23:00–08:30) arrive without a sound.
+
+**The computer has to be on** for this to work, because the app runs on it. Double-click **`INSTALL-AUTOSTART-WINDOWS.bat`** once: Mission Control then starts by itself when you log in, and it can also stop the computer from sleeping while plugged in. `REMOVE-AUTOSTART-WINDOWS.bat` undoes it. If the computer was asleep at 06:00, the crew runs as soon as it wakes up.
+
 ## 2. The rooms
 
 | Room | What you do there |

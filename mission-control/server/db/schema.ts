@@ -154,6 +154,8 @@ export const approvals = sqliteTable("approvals", {
   version: integer("version").notNull().default(1),
   createdAt: text("created_at").notNull(),
   decidedAt: text("decided_at"),
+  /** Telegram message that carries this item's buttons (so it can be updated after you decide). */
+  telegramMessageId: integer("telegram_message_id"),
   isDemo: demo(),
 });
 
@@ -163,4 +165,10 @@ export const agentRuns = sqliteTable("agent_runs", {
   nextRun: text("next_run"),
   running: integer("running", { mode: "boolean" }).notNull().default(false),
   lastMessage: text("last_message").notNull().default(""),
+});
+
+/** Small key/value store for app settings saved from the UI (e.g. the Telegram bot). Lives only in the local database. */
+export const kv = sqliteTable("kv", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
 });

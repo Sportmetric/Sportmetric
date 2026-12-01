@@ -29,7 +29,7 @@ echo.
 echo  Mission Control is starting...
 echo  Keep this window open while you use it. Close it to stop the app.
 echo.
-start "" /min cmd /c "for /l %%i in (1,1,60) do (curl -s -o nul http://localhost:5173 && start http://localhost:5173 && exit) & timeout /t 2 >nul"
+if /i not "%~1"=="background" start "" /min cmd /c "for /l %%i in (1,1,60) do (curl -s -o nul http://localhost:5173 && start http://localhost:5173 && exit) & timeout /t 2 >nul"
 call npm run dev
 echo.
 echo  *** The app stopped. If you did not close it yourself, take a photo of this window and send it to Claude. ***

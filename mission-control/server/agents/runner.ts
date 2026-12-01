@@ -29,6 +29,10 @@ export function nextRunAfter(s: Schedule, from = new Date()): Date {
   return d;
 }
 
+/** Called after an agent saved new drafts (the Telegram bot listens here). */
+const listeners: (() => void)[] = [];
+export const onDrafted = (fn: () => void) => listeners.push(fn);
+
 export function runAgent(id: AgentId) {
   const agent = agentById(id);
   if (!agent) throw new Error(`Unknown agent ${id}`);
@@ -53,6 +57,7 @@ export function runAgent(id: AgentId) {
     }
     const msg = added ? `Drafted ${added} item${added > 1 ? "s" : ""} for approval` : "Nothing new";
     db.update(schema.agentRuns).set({ running: false, lastRun: nowISO(), nextRun: nextRunAfter(sched).toISOString(), lastMessage: msg }).where(eq(schema.agentRuns.agent, id)).run();
+    if (added) listeners.forEach((fn) => fn());
     return { added, message: msg };
   } catch (err) {
     db.update(schema.agentRuns).set({ running: false, lastMessage: `Error: ${(err as Error).message}` }).where(eq(schema.agentRuns.agent, id)).run();

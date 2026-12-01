@@ -81,11 +81,21 @@ export const config = {
    * Agents only ever write to the Approvals queue.
    */
   agents: {
-    treasurer: { every: "daily", at: "08:00" },
-    quartermaster: { every: "daily", at: "08:15" },
-    diplomat: { every: "daily", at: "08:30" },
-    storyteller: { every: "weekly", weekday: 1, at: "09:00" },
-    analyst: { every: "weekly", weekday: 1, at: "09:30" },
+    treasurer: { every: "daily", at: "06:00" },
+    quartermaster: { every: "daily", at: "06:10" },
+    diplomat: { every: "daily", at: "06:20" },
+    storyteller: { every: "weekly", weekday: 1, at: "06:30" },
+    analyst: { every: "weekly", weekday: 1, at: "06:40" },
+  },
+
+  /**
+   * Telegram: the crew sends every new draft to your phone with Approve / Revise buttons.
+   * Connect it from the Data dock. During quiet hours messages arrive without a sound.
+   */
+  telegram: {
+    quietHours: { from: "23:00", to: "08:30" },
+    /** Also send a short morning summary of the numbers at this time ("" to turn off). */
+    morningSummaryAt: "08:30",
   },
 
   /** Brand colours. Also used by Tailwind (see tailwind.config.ts). */

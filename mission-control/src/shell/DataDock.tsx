@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Btn, CsvImport, Modal, useAction, useToast } from "../components/ui";
 import { send, useApi } from "../lib/api";
 import type { ShellState } from "./types";
+import { TelegramSetup } from "./TelegramSetup";
 
 export function DataDock({ open, onClose, state }: { open: boolean; onClose: () => void; state: ShellState | null }) {
   const act = useAction();
@@ -24,6 +25,8 @@ export function DataDock({ open, onClose, state }: { open: boolean; onClose: () 
   return (
     <Modal open={open} onClose={onClose} title="Data dock" wide>
       <div className="space-y-5 text-[12.5px]">
+        <TelegramSetup />
+
         <section>
           <h4 className="mb-2 font-pixel text-[9px] text-teal">IMPORT CSV</h4>
           <p className="mb-2 text-dim">Download a template, fill it in (Excel or Google Sheets → Save as CSV), then import. Orders and products are matched by order number and SKU, so importing the same file twice won't duplicate them.</p>

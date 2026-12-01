@@ -3,10 +3,11 @@ import { Hono } from "hono";
 import { and, desc, eq } from "drizzle-orm";
 import { config, type AgentId } from "../../mission.config";
 import { addDays, lastMonths, monthKey, todayISO } from "../../shared/dates";
-import { db, newId, nowISO, schema, sqlite } from "../db/client";
+import { db, newId, schema, sqlite } from "../db/client";
 import { clearDemo, demoRowCount, seedDemo } from "../db/seed";
 import { AGENTS } from "../agents";
-import { applyApproval } from "../agents/actions";
+import { approve, requestRevision } from "../agents/decide";
+import * as telegram from "../notify/telegram";
 import { runAgent } from "../agents/runner";
 import { ADAPTERS } from "../adapters";
 import { importControlCenterBackup, importExpenses, importInventory, importOrders } from "../lib/importers";
@@ -311,22 +312,15 @@ api.get("/approvals", (c) => {
 });
 api.post("/approvals/:id/approve", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  const a = db.select().from(schema.approvals).where(eq(schema.approvals.id, c.req.param("id"))).get();
-  if (!a) throw new Error("Not found");
-  if (a.status !== "pending" && a.status !== "revision") throw new Error(`Already ${a.status}`);
-  const message = applyApproval(a, b);
-  const payload = { ...JSON.parse(a.payload), ...(b.payload ?? {}) };
-  db.update(schema.approvals).set({ status: "approved", note: b.note ?? a.note, body: b.body ?? a.body, payload: JSON.stringify(payload), decidedAt: nowISO() }).where(eq(schema.approvals.id, a.id)).run();
+  const message = approve(c.req.param("id"), b).message;
+  telegram.syncDecision(c.req.param("id"));
   return c.json({ ok: true, message });
 });
 api.post("/approvals/:id/revise", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  const a = db.select().from(schema.approvals).where(eq(schema.approvals.id, c.req.param("id"))).get();
-  if (!a) throw new Error("Not found");
-  db.update(schema.approvals).set({ status: "revision", note: b.note ?? "", decidedAt: nowISO() }).where(eq(schema.approvals.id, a.id)).run();
-  // Let the agent redo it right away.
-  const res = runAgent(a.agent as AgentId);
-  return c.json({ ok: true, message: res.added ? "The agent made a new version" : "Sent back. The agent will redo it on its next run." });
+  const message = requestRevision(c.req.param("id"), b.note ?? "").message;
+  telegram.syncDecision(c.req.param("id"));
+  return c.json({ ok: true, message });
 });
 api.post("/agents/:id/run", (c) => {
   const id = c.req.param("id") as AgentId;
@@ -386,6 +380,18 @@ api.post("/demo/load", (c) => {
   for (const a of AGENTS) runAgent(a.id);
   return c.json({ ok: true });
 });
+// ---------------- telegram ----------------
+api.get("/telegram", (c) => c.json(telegram.status()));
+api.post("/telegram/connect", async (c) => c.json(await telegram.connect((await c.req.json()).token ?? "")));
+api.post("/telegram/test", async (c) => {
+  await telegram.sendTest();
+  return c.json({ ok: true });
+});
+api.post("/telegram/disconnect", (c) => {
+  telegram.disconnect();
+  return c.json({ ok: true });
+});
+
 api.get("/integrations", (c) => c.json(ADAPTERS.map((a) => ({ id: a.id, name: a.name, env: a.env, configured: a.configured(), canSync: !!a.sync }))));
 api.post("/integrations/:id/sync", async (c) => {
   const a = ADAPTERS.find((x) => x.id === c.req.param("id"));
