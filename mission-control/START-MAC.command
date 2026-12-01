@@ -8,13 +8,13 @@ if ! command -v npm >/dev/null 2>&1; then
   read -p "Press Enter to close..."
   exit 1
 fi
-if [ ! -d node_modules ]; then
-  echo "  First start: installing, this takes 1-2 minutes..."
-  npm install
+if [ ! -d node_modules/vite ]; then
+  echo "  First start: installing, this takes 1-3 minutes..."
+  npm install || { echo "  *** Installation failed. Send a screenshot of this window to Claude. ***"; read -p "Press Enter to close..."; exit 1; }
 fi
 echo ""
 echo "  Mission Control is starting. Keep this window open while you use it."
 echo "  To stop it, close this window."
 echo ""
-(sleep 8 && open http://localhost:5173) &
+(for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:5173 && open http://localhost:5173 && break; sleep 2; done) &
 npm run dev

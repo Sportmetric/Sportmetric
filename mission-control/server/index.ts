@@ -5,7 +5,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { config } from "../mission.config";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+if (existsSync(".env.local") && typeof process.loadEnvFile === "function") process.loadEnvFile(".env.local");
 
 const { sqlite } = await import("./db/client");
 const { isEmpty, seedDemo } = await import("./db/seed");
