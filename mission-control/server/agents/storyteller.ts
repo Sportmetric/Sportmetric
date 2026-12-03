@@ -1,6 +1,7 @@
 import { addDays } from "../../shared/dates";
 import { productPerformance } from "../lib/metrics";
 import type { Agent, Draft } from "./types";
+import { inFocus } from "./focus";
 
 const HOOKS = [
   (n: string) => ({ title: `POV: taking a call on your ${n}`, caption: `No earbuds, no phone in hand. Just your ${n}. 🎧🕶️ #smartglasses #innometrics`, platform: "TikTok" }),
@@ -19,7 +20,7 @@ export const storyteller: Agent = {
   room: "content",
   color: "#B98BFF",
   run({ snap, today, revisions }) {
-    const glasses = new Set(snap.products.filter((p) => p.category === "glasses").map((p) => p.id));
+    const glasses = new Set(snap.products.filter((p) => p.category === "glasses" && inFocus(p)).map((p) => p.id));
     const best = productPerformance(snap, addDays(today, -30)).filter((r) => glasses.has(r.productId));
     if (!best.length) return [];
     const week = addDays(today, -((new Date(today).getDay() + 6) % 7));

@@ -2,6 +2,7 @@ import { config } from "../../mission.config";
 import { addDays } from "../../shared/dates";
 import { productName, stockLevels, unitCosts } from "../lib/metrics";
 import type { Agent, Draft } from "./types";
+import { inFocus } from "./focus";
 
 export const quartermaster: Agent = {
   id: "quartermaster",
@@ -16,7 +17,7 @@ export const quartermaster: Agent = {
     const drafts: Draft[] = [];
     for (const p of snap.products) {
       const s = stock[p.id];
-      if (!p.active || s.qty > s.threshold || open.has(p.id)) continue;
+      if (!p.active || !inFocus(p) || s.qty > s.threshold || open.has(p.id)) continue;
       const qty = Math.max(config.inventory.minReorderQty, Math.ceil(s.dailyRate * config.inventory.reorderCoverDays - Math.max(s.qty, 0)));
       const daysLeft = s.dailyRate > 0 ? Math.max(0, Math.floor(s.qty / s.dailyRate)) : null;
       const cost = costs[p.id];

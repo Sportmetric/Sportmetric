@@ -3,7 +3,7 @@ import type { Snapshot } from "../lib/snapshot";
 
 /** Something an agent wants you to look at. Saved to the Approvals queue as "pending". */
 export interface Draft {
-  kind: "email" | "reorder" | "caption" | "expense_category" | "expense_flag" | "summary";
+  kind: "email" | "outreach" | "reorder" | "caption" | "expense_category" | "expense_flag" | "summary";
   title: string;
   body: string;
   /** What happens when you press Approve (see actions.ts). */

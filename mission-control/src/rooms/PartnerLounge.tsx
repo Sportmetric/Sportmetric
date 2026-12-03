@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { config, type PartnerStage } from "../../mission.config";
-import { Badge, Btn, DemoTag, Empty, Field, Modal, Panel, StatCard, useAction } from "../components/ui";
+import { Badge, Btn, CsvImport, DemoTag, Empty, Field, Modal, Panel, StatCard, useAction } from "../components/ui";
 import { send, useApi } from "../lib/api";
 import { addDays, fmtDate, fmtDateShort, fmtEur0, go, relativeDays, todayISO } from "../lib/nav";
 import type { ShellState } from "../shell/types";
@@ -97,6 +97,7 @@ export function PartnerLounge(_: { state: ShellState | null }) {
             <Btn color="#FF4FD8" solid onClick={() => setOpen("new")}>
               + Add partner
             </Btn>
+            <CsvImport kind="partners" label="Import companies" color="#FF4FD8" />
           </>
         }
       >

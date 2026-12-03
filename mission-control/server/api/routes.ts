@@ -6,12 +6,12 @@ import { addDays, lastMonths, monthKey, todayISO } from "../../shared/dates";
 import { db, newId, schema, sqlite } from "../db/client";
 import { clearDemo, demoRowCount, seedDemo } from "../db/seed";
 import { AGENTS } from "../agents";
-import { approve, requestRevision } from "../agents/decide";
+import { approve, decline, requestRevision } from "../agents/decide";
 import * as telegram from "../notify/telegram";
 import * as social from "../notify/socialbot";
 import { runAgent } from "../agents/runner";
 import { ADAPTERS } from "../adapters";
-import { importControlCenterBackup, importExpenses, importInventory, importOrders } from "../lib/importers";
+import { importControlCenterBackup, importExpenses, importInventory, importOrders, importPartners } from "../lib/importers";
 import { COUNTED, attentionItems, monthlyRows, orderEconomics, orderGross, orderUnits, productName, productPerformance, stockLevels, topBar, unitCosts } from "../lib/metrics";
 import { loadSnapshot } from "../lib/snapshot";
 
@@ -317,6 +317,12 @@ api.post("/approvals/:id/approve", async (c) => {
   telegram.syncDecision(c.req.param("id"));
   return c.json({ ok: true, message });
 });
+api.post("/approvals/:id/decline", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const message = decline(c.req.param("id"), b.note ?? "").message;
+  telegram.syncDecision(c.req.param("id"));
+  return c.json({ ok: true, message });
+});
 api.post("/approvals/:id/revise", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const message = requestRevision(c.req.param("id"), b.note ?? "").message;
@@ -355,12 +361,14 @@ api.post("/import/:kind", async (c) => {
   if (kind === "orders") return c.json(importOrders(text));
   if (kind === "expenses") return c.json(importExpenses(text));
   if (kind === "inventory") return c.json(importInventory(text));
+  if (kind === "partners") return c.json(importPartners(text));
   if (kind === "backup") return c.json({ counts: importControlCenterBackup(JSON.parse(text)) });
   throw new Error("Unknown import type");
 });
 const TEMPLATES: Record<string, string> = {
   orders: "order_number,date,channel,customer,sku,qty,unit_price,status,shipping_cost\nIM-2001,2026-11-30,skroutz,Maria K.,IM-W610-BLK,1,149.89,paid,3.5\nIM-2002,2026-11-30,b2b,Company SA,IM-W610-CLR,26,115,pending,15\n",
   expenses: "date,supplier,description,amount,category\n2026-11-30,Skroutz SA,Commission invoice,312.40,Skroutz fees\n2026-11-29,Box Now,Lockers November,64,\n",
+  partners: "name,contact_name,email,phone,city,type,stage\nExample Company SA,Maria Papadopoulou,hr@example.gr,2100000000,Athens,Corporate,Lead\n",
   inventory: "sku,model,color,category,ean,unit_cost,price,wholesale_price,stock,low_stock_threshold\nIM-W610-BLK,W610,Black sun lenses,glasses,5214004098016,36,149.89,99,42,10\n",
 };
 api.get("/templates/:kind", (c) => {

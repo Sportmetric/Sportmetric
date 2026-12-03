@@ -181,6 +181,42 @@ export function currentStock(productId: string) {
   return r.q;
 }
 
+/** Companies / partners CSV: name, contact_name, email, phone, city, type, stage, next_action. Matched by name. */
+export function importPartners(csv: string): ImportResult {
+  const res: ImportResult = { added: 0, updated: 0, skipped: [] };
+  const all = db.select().from(schema.partners).all();
+  const types = config.partners.types as readonly string[];
+  const stages = config.partners.stages as readonly string[];
+  sqlite.transaction(() => {
+    parse(csv).forEach((r, i) => {
+      const name = get(r, "name", "company", "εταιρεία", "επωνυμία");
+      if (!name) return res.skipped.push({ row: i + 2, reason: "missing name" });
+      const t = get(r, "type");
+      const st = get(r, "stage");
+      const fields = Object.fromEntries(
+        Object.entries({
+          contactName: get(r, "contact_name", "contact", "υπεύθυνος") || undefined,
+          email: get(r, "email") || undefined,
+          phone: get(r, "phone", "τηλέφωνο") || undefined,
+          city: get(r, "city", "πόλη") || undefined,
+          nextAction: get(r, "next_action", "note", "notes") || undefined,
+          type: types.find((x) => x.toLowerCase() === t.toLowerCase()),
+          stage: stages.find((x) => x.toLowerCase() === st.toLowerCase()),
+        }).filter(([, v]) => v !== undefined),
+      );
+      const existing = all.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        db.update(schema.partners).set(fields).where(eq(schema.partners.id, existing.id)).run();
+        res.updated++;
+      } else {
+        db.insert(schema.partners).values({ id: newId("pt"), name, type: "Corporate", stage: "Lead", ...fields }).run();
+        res.added++;
+      }
+    });
+  })();
+  return res;
+}
+
 /** Old Control Center backup (JSON in its `Database` shape). Re-importing the same file updates rows instead of duplicating. */
 export function importControlCenterBackup(raw: any): Record<string, number> {
   if (!raw || !Array.isArray(raw.products) || !Array.isArray(raw.orders)) throw new Error("This doesn't look like a Control Center backup (no products/orders).");

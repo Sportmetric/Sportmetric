@@ -84,6 +84,7 @@ The **top bar** always shows revenue and spend this month, net profit, orders to
 | Quartermaster | Warehouse | A reorder when a SKU drops below its threshold, sized to cover 60 days of sales |
 | Diplomat | Partner Lounge | A short follow-up email (in first person, "I") for every partner whose follow-up is due |
 | Storyteller | Content Studio | 3 smartglasses post ideas a week, based on what's selling |
+| Prospector | Revenue Bay | Every morning, Greek intro emails (first person) to up to 5 companies about corporate gifts with the W610. Companies come from the Partner Lounge (type Corporate, stage Lead); import a list with *Import companies*. Approve moves the company to Contacted and the Diplomat follows up 5 days later. |
 | Analyst | Analytics | A short weekly summary of the numbers |
 
 **Nothing is ever sent, posted or ordered automatically.** Agents only write to the Approvals queue. Approving only changes things inside this app:
@@ -93,7 +94,7 @@ The **top bar** always shows revenue and spend this month, net profit, orders to
 - **Post idea**: adds it to the Content Studio as an idea.
 - **Expense category / check**: saves the category, or marks the expense as checked.
 
-**Request revision** sends a draft back. The agent makes a new version (v2) right away and shows your note.
+**Decline** drops a draft: nothing happens and the agent won't suggest it again. **Request revision** sends a draft back. The agent makes a new version (v2) right away and shows your note.
 
 Agents run on their own schedule while the app is open (see `agents` in `mission.config.ts`). You can also press **▶ run** next to any crew member, or **Run all agents now** in Approvals.
 
@@ -126,6 +127,9 @@ This brings in products, stock, shipments, orders, expenses, partners (with note
 ---
 
 ## 5. Settings
+
+`focusModels` (default `["W610"]`) limits the agents that talk about products (Prospector, Quartermaster, Storyteller) to those models. Make it `[]` to cover every product.
+
 
 Everything you might want to change is in **`mission.config.ts`**: VAT, Skroutz commission, channels, expense categories (and the keywords the Treasurer uses), low-stock threshold, reorder rules, partner stages, agent schedules, colours, your email signature.
 

@@ -18,6 +18,15 @@ export function approve(id: string, edits: { note?: string; body?: string; paylo
   return { approval: a, message };
 }
 
+/** Decline: nothing happens, and the agent won't suggest the same thing again. */
+export function decline(id: string, note = "") {
+  const a = db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).get();
+  if (!a) throw new Error("Not found");
+  if (a.status !== "pending" && a.status !== "revision") throw new Error(`Already ${a.status}`);
+  db.update(schema.approvals).set({ status: "declined", note, decidedAt: nowISO() }).where(eq(schema.approvals.id, a.id)).run();
+  return { approval: a, message: "Declined. Nothing was changed." };
+}
+
 export function requestRevision(id: string, note = "") {
   const a = db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).get();
   if (!a) throw new Error("Not found");

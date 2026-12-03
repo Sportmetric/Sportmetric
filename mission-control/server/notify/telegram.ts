@@ -8,7 +8,7 @@
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { config, type AgentId } from "../../mission.config";
 import { db, nowISO, schema } from "../db/client";
-import { approve, requestRevision } from "../agents/decide";
+import { approve, decline, requestRevision } from "../agents/decide";
 import { AGENTS } from "../agents";
 import { onDrafted, runAgent } from "../agents/runner";
 import { loadSnapshot } from "../lib/snapshot";
@@ -68,8 +68,8 @@ export async function sendTest() {
 }
 
 // ---------------- messages ----------------
-const ICON: Record<string, string> = { treasurer: "💰", quartermaster: "📦", diplomat: "🤝", storyteller: "🎬", analyst: "📊" };
-const KIND: Record<string, string> = { email: "Draft email", reorder: "Reorder", caption: "Post idea", expense_category: "Expense category", expense_flag: "Unusual expense", summary: "Weekly summary" };
+const ICON: Record<string, string> = { prospector: "📨", treasurer: "💰", quartermaster: "📦", diplomat: "🤝", storyteller: "🎬", analyst: "📊" };
+const KIND: Record<string, string> = { outreach: "Intro email", email: "Draft email", reorder: "Reorder", caption: "Post idea", expense_category: "Expense category", expense_flag: "Unusual expense", summary: "Weekly summary" };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
@@ -85,7 +85,7 @@ function render(a: ApprovalRow) {
   const agent = AGENTS.find((x) => x.id === a.agent);
   const head = `${ICON[a.agent] ?? "🤖"} <b>${esc(agent?.name ?? a.agent)}</b> · ${esc(KIND[a.kind] ?? a.kind)}${a.version > 1 ? ` · v${a.version}` : ""}${a.isDemo ? " · <i>demo</i>" : ""}`;
   const lines = [head, `<b>${esc(a.title)}</b>`, ""];
-  if (a.kind === "email") {
+  if (a.kind === "email" || a.kind === "outreach") {
     lines.push(`To: ${esc(p.to || "(no email saved for this partner)")}`, `Subject: ${esc(p.subject ?? "")}`, "");
   }
   lines.push(esc(cut(a.body, 3000)));
@@ -96,6 +96,7 @@ function render(a: ApprovalRow) {
           [
             { text: "✅ Approve", callback_data: `ap:${a.id}` },
             { text: "↺ Revise", callback_data: `rv:${a.id}` },
+            { text: "❌ Decline", callback_data: `dc:${a.id}` },
           ],
         ];
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
@@ -215,6 +216,10 @@ async function onCallback(cq: any) {
       const { approval, message } = approve(id);
       await answer("Approved");
       await markDecided(approval, `✅ Approved. ${message}`);
+    } else if (action === "dc") {
+      const { approval } = decline(id);
+      await answer("Declined");
+      await markDecided(approval, "❌ Declined");
     } else if (action === "rv") {
       awaitingNote.set(chat, id);
       await answer("Write a note");
@@ -231,14 +236,14 @@ async function onCallback(cq: any) {
     await answer((e as Error).message);
     // Already decided in the app: remove the buttons so it doesn't look open.
     const a = db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).get();
-    if (a && a.status !== "pending") await markDecided(a, a.status === "approved" ? "✅ Already approved" : "↺ Already sent back");
+    if (a && a.status !== "pending") await markDecided(a, a.status === "approved" ? "✅ Already approved" : a.status === "declined" ? "❌ Already declined" : "↺ Already sent back");
   }
 }
 
 /** The web app calls this after you decide there, so the Telegram message updates too. */
 export function syncDecision(id: string) {
   const a = db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).get();
-  if (a) void markDecided(a, a.status === "approved" ? "✅ Approved in the app" : "↺ Sent back in the app");
+  if (a) void markDecided(a, a.status === "approved" ? "✅ Approved in the app" : a.status === "declined" ? "❌ Declined in the app" : "↺ Sent back in the app");
 }
 
 // ---------------- loop ----------------

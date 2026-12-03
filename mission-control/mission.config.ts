@@ -86,6 +86,23 @@ export const config = {
     diplomat: { every: "daily", at: "06:20" },
     storyteller: { every: "weekly", weekday: 1, at: "06:30" },
     analyst: { every: "weekly", weekday: 1, at: "06:40" },
+    prospector: { every: "daily", at: "06:50" },
+  },
+
+  /**
+   * Product focus: agents that talk about products (Prospector, Quartermaster, Storyteller)
+   * only cover these models. Empty list = all products.
+   */
+  focusModels: ["W610"] as string[],
+
+  /** Prospector: daily intro emails to companies (corporate gifts). */
+  outreach: {
+    /** How many companies to draft an email for each day. */
+    perDay: 5,
+    /** Days after the email before the Diplomat drafts a follow-up. */
+    followUpAfterDays: 5,
+    /** Signature of the Greek emails (first person singular, "I"). */
+    signature: { name: "Λάμπρος", title: "Συνιδρυτής, InnoMetrics" },
   },
 
   /**

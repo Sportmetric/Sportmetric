@@ -75,6 +75,9 @@ export function seedDemo() {
       { key: "aegeanlog", name: "Aegean Logistics (demo)", type: "Corporate", stage: "Proposal", city: "Piraeus", contactName: "Office manager", nextFollowUp: D(0), nextAction: "Confirm 26 W610 for Christmas gifts with logo box" },
       { key: "runclub", name: "Athens Run Club (demo)", type: "Collaborator", stage: "Meeting", city: "Athens", contactName: "Coach", nextFollowUp: D(4), nextAction: "Plan a Sunday run with QY-pro 2 demo pairs" },
       { key: "creator", name: "@techwithdespina (demo)", type: "Collaborator", stage: "Contacted", city: "Athens", contactName: "Despina", nextFollowUp: D(-3), nextAction: "Send W610 for an unboxing reel" },
+      { key: "kpmgdemo", name: "Atlas Consulting (demo)", type: "Corporate", stage: "Lead", city: "Athens", contactName: "Eleni", email: "eleni@atlas-demo.gr", nextFollowUp: null, nextAction: "" },
+      { key: "bankdemo", name: "Aigaion Bank (demo)", type: "Corporate", stage: "Lead", city: "Athens", contactName: "HR team", email: "", nextFollowUp: null, nextAction: "" },
+      { key: "shipdemo", name: "Poseidon Shipping (demo)", type: "Corporate", stage: "Lead", city: "Piraeus", contactName: "Nikos", email: "nikos@poseidon-demo.gr", nextFollowUp: null, nextAction: "" },
       { key: "techgear", name: "TechGear.gr (demo)", type: "Press", stage: "Lead", city: "Online", contactName: "Editor", nextFollowUp: D(8), nextAction: "Pitch a smartglasses gift guide" },
       { key: "insider", name: "Insider.gr (demo)", type: "Press", stage: "Lost", city: "Online", contactName: "Editor", nextFollowUp: null, nextAction: "" },
     ];

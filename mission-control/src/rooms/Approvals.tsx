@@ -13,7 +13,7 @@ interface Approval {
   title: string;
   body: string;
   payload: Record<string, any>;
-  status: "pending" | "approved" | "revision" | "superseded";
+  status: "pending" | "approved" | "declined" | "revision" | "superseded";
   note: string;
   version: number;
   createdAt: string;
@@ -22,6 +22,7 @@ interface Approval {
 }
 
 const KIND: Record<string, { label: string; color: string }> = {
+  outreach: { label: "Intro email", color: "#FFE07A" },
   email: { label: "Draft email", color: "#FF4FD8" },
   reorder: { label: "Reorder", color: "#3EF5C8" },
   caption: { label: "Post idea", color: "#B98BFF" },
@@ -31,7 +32,7 @@ const KIND: Record<string, { label: string; color: string }> = {
 };
 
 export function Approvals({ state }: { state: ShellState | null }) {
-  const [status, setStatus] = useState<"pending" | "revision" | "approved" | "all">("pending");
+  const [status, setStatus] = useState<"pending" | "revision" | "approved" | "declined" | "all">("pending");
   const [agent, setAgent] = useState("");
   const { data } = useApi<{ items: Approval[]; counts: Record<string, number> }>(`/approvals?status=${status}`);
   const act = useAction();
@@ -61,6 +62,7 @@ export function Approvals({ state }: { state: ShellState | null }) {
             { id: "pending", label: `Waiting ${data?.counts.pending ?? 0}`, color: "#FFB347" },
             { id: "revision", label: `Sent back ${data?.counts.revision ?? 0}`, color: "#FF4FD8" },
             { id: "approved", label: `Approved ${data?.counts.approved ?? 0}`, color: "#5CFF8A" },
+            { id: "declined", label: `Declined ${data?.counts.declined ?? 0}`, color: "#FF5470" },
             { id: "all", label: "All", color: "#9A93C9" },
           ]}
         />
@@ -106,12 +108,14 @@ function ApprovalCard({ a, color }: { a: Approval; color: string }) {
   const [showNote, setShowNote] = useState(false);
   const open = a.status === "pending" || a.status === "revision";
   const kind = KIND[a.kind] ?? { label: a.kind, color: "#9A93C9" };
-  const editableBody = open && a.kind === "email";
+  const isEmail = a.kind === "email" || a.kind === "outreach";
+  const editableBody = open && isEmail;
   const approve = () =>
     act(
       () => send<{ message: string }>("POST", `/approvals/${a.id}/approve`, { note, body: editableBody ? body : undefined, payload }),
       (r) => `Approved. ${r.message}`,
     );
+  const declineIt = () => act(() => send<{ message: string }>("POST", `/approvals/${a.id}/decline`, { note }), (r) => r.message);
   const revise = () => {
     if (!showNote) return setShowNote(true);
     act(() => send<{ message: string }>("POST", `/approvals/${a.id}/revise`, { note }), (r) => r.message);
@@ -132,7 +136,7 @@ function ApprovalCard({ a, color }: { a: Approval; color: string }) {
             <Badge color={kind.color}>{kind.label}</Badge>
             {a.version > 1 && <Badge color="#FF4FD8">v{a.version}</Badge>}
             {a.isDemo && <Badge>demo</Badge>}
-            {a.status !== "pending" && <Badge color={a.status === "approved" ? "#5CFF8A" : a.status === "revision" ? "#FF4FD8" : "#9A93C9"}>{a.status === "revision" ? "sent back" : a.status}</Badge>}
+            {a.status !== "pending" && <Badge color={a.status === "approved" ? "#5CFF8A" : a.status === "declined" ? "#FF5470" : a.status === "revision" ? "#FF4FD8" : "#9A93C9"}>{a.status === "revision" ? "sent back" : a.status}</Badge>}
           </div>
           <h4 className="mt-1 text-[13.5px] font-bold leading-snug">{a.title}</h4>
           <div className="text-[10.5px] text-dim">
@@ -142,7 +146,7 @@ function ApprovalCard({ a, color }: { a: Approval; color: string }) {
         </div>
       </header>
 
-      {a.kind === "email" && (
+      {isEmail && (
         <div className="mb-2 grid grid-cols-[52px_1fr] items-center gap-x-2 gap-y-1 text-[12px]">
           <span className="text-dim">To</span>
           {open ? <input className="input !py-1" value={payload.to ?? ""} placeholder="add the email address" onChange={(e) => setPayload({ ...payload, to: e.target.value })} /> : <span>{payload.to || "—"}</span>}
@@ -198,11 +202,14 @@ function ApprovalCard({ a, color }: { a: Approval; color: string }) {
             <Btn color="#FFB347" onClick={revise}>
               ↺ Request revision
             </Btn>
+            <Btn color="#FF5470" onClick={declineIt}>
+              ✕ Decline
+            </Btn>
           </div>
         </>
       )}
 
-      {a.status === "approved" && a.kind === "email" && (
+      {a.status === "approved" && isEmail && (
         <div className="mt-3 flex flex-wrap gap-2">
           <a className="btn" style={{ "--c": "#FF4FD8" } as React.CSSProperties} href={mailto}>
             ✉ Open in my mail app

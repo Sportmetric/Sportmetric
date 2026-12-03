@@ -47,7 +47,7 @@ export function runAgent(id: AgentId) {
     let added = 0;
     for (const d of drafts) {
       const existing = mine.filter((a) => a.dedupeKey === d.dedupeKey);
-      if (existing.some((a) => a.status === "pending" || a.status === "approved")) continue;
+      if (existing.some((a) => a.status === "pending" || a.status === "approved" || a.status === "declined")) continue;
       const rev = revisions[d.dedupeKey];
       if (rev) db.update(schema.approvals).set({ status: "superseded" }).where(eq(schema.approvals.dedupeKey, d.dedupeKey)).run();
       db.insert(schema.approvals)

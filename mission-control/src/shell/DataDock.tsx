@@ -37,6 +37,7 @@ export function DataDock({ open, onClose, state }: { open: boolean; onClose: () 
             <CsvImport kind="orders" label="Orders" color="#FFB347" />
             <CsvImport kind="expenses" label="Expenses" color="#5CFF8A" />
             <CsvImport kind="inventory" label="Inventory" color="#3EF5C8" />
+            <CsvImport kind="partners" label="Companies" color="#FF4FD8" />
           </div>
         </section>
 

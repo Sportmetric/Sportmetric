@@ -243,6 +243,12 @@ export const LOOKS: Record<string, CrewLook> = {
     prop: "camera",
     palette: { H: "#B98BFF", "*": "#E0CCFF", S: "#E8B48A", E: "#1a1030", M: "#A04060", C: "#6B3FC2", D: "#5D35AA", T: "#3B2518", W: "#E9E6FF", P: "#1F2B55", O: "#E9E6FF", X: "#2B2470", G: "#7AA8FF" },
   },
+  prospector: {
+    hair: "neat",
+    body: "blazer",
+    prop: "folder",
+    palette: { H: "#C9A23A", "*": "#FFE07A", S: "#E8B48A", E: "#1a1030", M: "#A04060", C: "#D9A520", D: "#B8891A", T: "#FFFFFF", W: "#1E1530", P: "#26214F", O: "#140A26", X: "#FFE07A" },
+  },
   analyst: {
     hair: "curly",
     body: "hoodie",

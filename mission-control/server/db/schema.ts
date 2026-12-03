@@ -152,7 +152,7 @@ export const approvals = sqliteTable("approvals", {
   title: text("title").notNull(),
   body: text("body").notNull().default(""),
   payload: text("payload").notNull().default("{}"), // JSON, what happens on Approve
-  status: text("status").notNull().default("pending"), // pending | approved | revision | superseded
+  status: text("status").notNull().default("pending"), // pending | approved | declined | revision | superseded
   note: text("note").notNull().default(""),
   dedupeKey: text("dedupe_key"),
   version: integer("version").notNull().default(1),

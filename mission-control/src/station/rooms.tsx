@@ -82,6 +82,8 @@ export const ROOMS: RoomDef[] = [
     tagline: "All income streams",
     color: C.amber,
     area: { col: 1, row: 1, w: 2, h: 1 },
+    agent: "prospector",
+    deskSpot: "45%",
     stat: (s) => `${fmtCompact(s.top.revenue)} this month`,
     wall: (
       <>
@@ -96,7 +98,7 @@ export const ROOMS: RoomDef[] = [
         {on("26%", <PixelArt sprite={S.moneyBag} scale={3} />)}
         {on("55%", <PixelArt sprite={S.desk(C.amber)} scale={3} />)}
         {on("82%", <PixelArt sprite={S.plant} scale={3} />)}
-        {on("40%", <PixelArt sprite={S.bot(C.amber)} scale={3} />, { up: 40, cls: "float" })}
+        {on("34%", <PixelArt sprite={S.bot(C.amber)} scale={3} />, { up: 46, cls: "float" })}
       </>
     ),
     mobile: <PixelArt sprite={S.safe} scale={3} />,

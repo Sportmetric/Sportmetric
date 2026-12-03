@@ -147,7 +147,7 @@ export function useAction() {
 }
 
 /** CSV import button: pick a file, send it to /api/import/<kind>, show what happened. */
-export function CsvImport({ kind, label = "Import CSV", color }: { kind: "orders" | "expenses" | "inventory"; label?: string; color?: string }) {
+export function CsvImport({ kind, label = "Import CSV", color }: { kind: "orders" | "expenses" | "inventory" | "partners"; label?: string; color?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const [result, setResult] = useState<{ added: number; updated: number; skipped: { row: number; reason: string }[] } | null>(null);
