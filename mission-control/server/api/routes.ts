@@ -400,6 +400,11 @@ api.post("/social/disconnect", (c) => {
   return c.json({ ok: true });
 });
 api.post("/social/sync", async (c) => c.json(await social.syncStatuses()));
+api.get("/radar", (c) => {
+  const r = social.radarData();
+  const titles = new Set(db.select({ t: schema.posts.title }).from(schema.posts).all().map((x) => x.t.toLowerCase()));
+  return c.json({ ...r, connected: social.status().connected, ideas: r.ideas.map((i: any) => ({ ...i, onBoard: titles.has(String(i.idea ?? "").toLowerCase()) })) });
+});
 api.post("/posts/:id/send", async (c) => {
   const body = await c.req.parseBody();
   const video = body.video;

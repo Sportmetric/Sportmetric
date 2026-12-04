@@ -52,6 +52,13 @@ Posting goes through your existing **InnoMetrics posting bot** (the `social/` bo
 
 Mission Control never reads the posting bot's messages (that stays the bot's job); it only adds to the queue, using the same pinned-file format and merge rules as the bot.
 
+## Innometrics Radar in the Content Studio
+
+The **📡 Radar** tab shows the week's post ideas from the Innometrics Radar dashboard (**+ Board** adds one as an idea)
+and the Instagram stories made from the Radar ads you approved, with their time and result.
+Both arrive through the posting bot: its hourly run copies them from the Radar, and Mission Control reads them every 10 minutes
+(or press **Check now**). Approving an ad in the Radar is the OK: it goes up as a story at the next story slot.
+
 ## 2. The rooms
 
 | Room | What you do there |

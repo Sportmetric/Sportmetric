@@ -38,7 +38,7 @@ const engagement = (m: Metric | null) => (m && m.views ? (m.likes + m.comments +
 
 export function ContentStudio(_: { state: ShellState | null }) {
   const { data } = useApi<{ posts: Post[]; products: { id: string; name: string }[] }>("/content");
-  const [view, setView] = useState<"board" | "calendar" | "performance">("board");
+  const [view, setView] = useState<"board" | "calendar" | "performance" | "radar">("board");
   const [edit, setEdit] = useState<Post | "new" | null>(null);
   const [log, setLog] = useState<Post | null>(null);
   const act = useAction();
@@ -66,6 +66,7 @@ export function ContentStudio(_: { state: ShellState | null }) {
             { id: "board", label: "Board", color: "#B98BFF" },
             { id: "calendar", label: "Calendar", color: "#B98BFF" },
             { id: "performance", label: "Performance", color: "#B98BFF" },
+            { id: "radar", label: "📡 Radar", color: "#3EF5C8" },
           ]}
         />
         <Btn color="#B98BFF" solid onClick={() => setEdit("new")}>
@@ -120,6 +121,7 @@ export function ContentStudio(_: { state: ShellState | null }) {
       )}
 
       {view === "calendar" && <Calendar posts={data.posts} onOpen={setEdit} />}
+      {view === "radar" && <RadarPanel />}
 
       {view === "performance" && (
         <Panel title="Performance log" color="#3EF5C8">
@@ -451,6 +453,101 @@ function SendToSocial({ post }: { post: Post }) {
           {busy ? "Sending…" : "📤 Send"}
         </Btn>
       </div>
+    </div>
+  );
+}
+
+interface RadarIdea {
+  rank?: number;
+  idea: string;
+  hook?: string;
+  why?: string;
+  format?: string;
+  onBoard: boolean;
+}
+interface RadarStory {
+  id: string;
+  title: string;
+  status: string;
+  scheduledAt: string | null;
+  result: string | null;
+  error: string | null;
+  mode: string;
+}
+
+/** Ideas and story ads from the Innometrics Radar dashboard, as they travel through the posting bot's queue. */
+function RadarPanel() {
+  const { data } = useApi<{ connected: boolean; ideas: RadarIdea[]; ideasUpdatedAt: string | null; stories: RadarStory[]; checkedAt: string | null }>("/radar");
+  const act = useAction();
+  if (!data) return <Empty>Loading…</Empty>;
+  if (!data.connected) return <Panel><Empty>Connect the posting bot in the Data dock to see the Radar here.</Empty></Panel>;
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+  const add = (i: RadarIdea) =>
+    act(
+      () => send("POST", "/posts", { title: i.idea, caption: i.hook ?? "", platform: /tiktok/i.test(i.format ?? "") ? "TikTok" : "Instagram", status: "idea" }),
+      "Added to the board as an idea",
+    );
+  return (
+    <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <Panel
+        title="This week's ideas from the Radar"
+        color="#3EF5C8"
+        right={
+          <Btn color="#3EF5C8" onClick={() => act(() => send("POST", "/social/sync"), "Checked")}>
+            ↻ Check now
+          </Btn>
+        }
+      >
+        {data.ideas.length === 0 ? (
+          <Empty>No ideas yet. They arrive after the Radar's Monday scan (the posting bot copies them within the hour).</Empty>
+        ) : (
+          <ul className="space-y-2">
+            {data.ideas.map((i, n) => (
+              <li key={n} className="flex items-start justify-between gap-3 border border-white/10 bg-black/20 p-2.5">
+                <div className="min-w-0">
+                  <div className="text-[13px] font-bold">
+                    <span className="mr-1 text-teal">#{i.rank ?? n + 1}</span> {i.idea}
+                    {i.format && <span className="ml-2 font-pixel text-[7.5px] text-dim">{i.format}</span>}
+                  </div>
+                  {i.hook && <div className="text-[12px]">{i.hook}</div>}
+                  {i.why && <div className="text-[11px] text-dim">Why: {i.why}</div>}
+                </div>
+                {i.onBoard ? (
+                  <span className="shrink-0 font-pixel text-[8px] text-green">ON BOARD ✓</span>
+                ) : (
+                  <Btn color="#3EF5C8" onClick={() => add(i)} className="shrink-0">
+                    + Board
+                  </Btn>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {data.ideasUpdatedAt && <p className="mt-2 text-[11px] text-dim">Updated {when(data.ideasUpdatedAt)}.</p>}
+      </Panel>
+      <Panel title="Instagram stories from the Radar" color="#FF4FD8">
+        <p className="mb-2 text-[11px] text-dim">Ads you approve in the Radar go up as Instagram stories at the next story slot (12:30 or 18:30). Cancel or move one from the posting bot's chat.</p>
+        {data.stories.length === 0 ? (
+          <Empty>No Radar stories yet</Empty>
+        ) : (
+          <ul className="space-y-2 text-[12.5px]">
+            {data.stories.map((s) => (
+              <li key={s.id} className="border-l-4 bg-black/20 px-2 py-1.5" style={{ borderColor: s.status === "published" ? "#5CFF8A" : s.status === "failed" ? "#FF5470" : s.status === "rejected" ? "#9A93C9" : "#FFB347" }}>
+                <div className="flex justify-between gap-2">
+                  <b>{s.title || s.id}</b>
+                  <span className="font-pixel text-[7.5px] uppercase text-dim">{s.status === "approved" ? "scheduled" : s.status}</span>
+                </div>
+                <div className="text-[11px] text-dim">
+                  {s.id} · {when(s.scheduledAt)}
+                  {s.result && ` · ${s.result}`}
+                  {s.mode === "remind" && " · you post it (with music)"}
+                </div>
+                {s.error && <div className="text-[11px] text-red">{s.error}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

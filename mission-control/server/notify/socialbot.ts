@@ -195,8 +195,8 @@ export async function sendPost(opts: { postId: string; video: File; targets: ("i
 export async function syncStatuses() {
   if (!status().connected) return { updated: 0 };
   const mine = db.select().from(schema.posts).all().filter((p) => p.socialId);
-  if (!mine.length) return { updated: 0 };
   const q = await loadQueue();
+  saveRadar(q);
   let updated = 0;
   for (const p of mine) {
     const s = q.posts[p.socialId!];
@@ -224,6 +224,29 @@ export async function syncStatuses() {
     }
   }
   return { updated };
+}
+
+/** Radar data that travels in the posting bot's queue: this week's ideas and the story ads it queued. */
+function saveRadar(q: Queue) {
+  const r = (q as any).radar ?? {};
+  const stories = Object.values(q.posts ?? {})
+    .filter((p: any) => p.kind === "story")
+    .map((p: any) => ({
+      id: p.id,
+      title: p.note ?? "",
+      status: p.status,
+      scheduledAt: p.scheduled_at ? new Date(p.scheduled_at * 1000).toISOString() : null,
+      result: p.platforms?.instagram?.note || p.platforms?.instagram?.status || null,
+      error: p.platforms?.instagram?.error || null,
+      mode: p.story_mode ?? "auto",
+    }))
+    .sort((a, b) => (b.scheduledAt ?? "").localeCompare(a.scheduledAt ?? ""));
+  kvSet("radar.data", JSON.stringify({ ideas: Array.isArray(r.ideas) ? r.ideas : [], ideasUpdatedAt: r.updated_at ? new Date(r.updated_at * 1000).toISOString() : null, stories, checkedAt: new Date().toISOString() }));
+}
+
+export function radarData() {
+  const raw = kvGet("radar.data");
+  return raw ? JSON.parse(raw) : { ideas: [], ideasUpdatedAt: null, stories: [], checkedAt: null };
 }
 
 export function startSocialSync() {
