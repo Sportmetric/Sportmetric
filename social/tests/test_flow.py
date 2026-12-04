@@ -275,3 +275,96 @@ class MergeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Stories(unittest.TestCase):
+    """Radar story ads: queued as approved, uploaded as a video story, or sent to the owner as a fallback."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.cfg = Config(telegram_token="x", telegram_chat_id=CHAT, ig_user_id="1", meta_token="t",
+                          tiktok_client_key="", tiktok_client_secret="", tiktok_refresh_token="",
+                          youtube_client_id="", youtube_client_secret="", instagram_app_id="",
+                          work_dir=Path(self.tmp.name))
+        self.tg = FakeTG()
+        self.tg.photos = []
+        self.tg.send_document = lambda name, data, caption="", silent=True, mime="": {
+            "message_id": 77, "document": {"file_id": "IMG1"}}
+        self.tg.send_photo = lambda fid, caption="": self.tg.photos.append((fid, caption)) or {"message_id": 78}
+        self.state = empty_state()
+        self.t0 = 1_800_000_000.0  # 2027-01-15 08:00 UTC = 10:00 Athens
+        self.img = Path(self.tmp.name) / "ad.png"
+        self.img.write_bytes(b"png")
+        self.calls = []
+        test = self
+
+        class StoryIG(FakeIG):
+            def create_container(self, video, caption, story=False):
+                test.calls.append(("container", story))
+                if getattr(test, "ig_fails", False):
+                    raise botmod.InstagramError("media type not supported")
+                return "S1"
+
+        mock.patch.object(botmod, "Instagram", StoryIG).start()
+        mock.patch.object(botmod.media, "image_to_story_video", lambda img, out: out.write_bytes(b"mp4") or out).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def bot(self, now):
+        return Bot(self.cfg, self.tg, self.state, now=now)
+
+    def test_story_is_queued_once_and_slots_are_spread(self):
+        p1 = self.bot(self.t0).add_story(self.img, "a-blob-1", "Price anchor")
+        again = self.bot(self.t0).add_story(self.img, "a-blob-1", "Price anchor")
+        p2 = self.bot(self.t0).add_story(self.img, "a-blob-2", "Christmas gift")
+        self.assertEqual(p1["id"], again["id"])
+        self.assertEqual(len(self.state["posts"]), 2)
+        self.assertEqual(p1["status"], "approved")
+        self.assertEqual(p1["targets"], ["instagram"])
+        self.assertNotEqual(p1["scheduled_at"], p2["scheduled_at"])
+        self.assertEqual(self.bot(self.t0).fmt_time(p1["scheduled_at"])[-5:], "12:30")
+        self.assertEqual(self.bot(self.t0).fmt_time(p2["scheduled_at"])[-5:], "18:30")
+        r = self.bot(self.t0).tick()
+        self.assertEqual(r["needs_draft"], [])
+        self.assertEqual(r["radar"]["story_keys"], ["a-blob-1", "a-blob-2"])
+
+    def test_story_uploads_as_video_story(self):
+        p = self.bot(self.t0).add_story(self.img, "k", "Hands-free calls")
+        r = self.bot(p["scheduled_at"] + 5).tick()
+        self.assertEqual(r["published"], [p["id"]])
+        self.assertEqual(self.calls, [("container", True)])
+        self.assertEqual(self.state["posts"][p["id"]]["platforms"]["instagram"]["status"], "done")
+        self.assertEqual(self.tg.photos, [])
+
+    def test_story_falls_back_to_the_owner_if_instagram_refuses(self):
+        self.ig_fails = True
+        p = self.bot(self.t0).add_story(self.img, "k", "Guess the price")
+        self.bot(p["scheduled_at"] + 5).tick()
+        self.assertEqual(self.state["posts"][p["id"]]["status"], "published")
+        self.assertEqual(self.state["posts"][p["id"]]["platforms"]["instagram"]["note"], "sent to you to post by hand")
+        self.assertEqual(len(self.tg.photos), 1)
+        self.assertIn("didn't take it automatically", self.tg.photos[0][1])
+
+    def test_remind_mode_sends_the_image_at_the_time(self):
+        p = self.bot(self.t0).add_story(self.img, "k", "Christmas gift", mode="remind")
+        self.bot(self.t0 + 60).tick()
+        self.assertEqual(self.tg.photos, [])  # not yet
+        self.bot(p["scheduled_at"] + 5).tick()
+        self.assertEqual(len(self.tg.photos), 1)
+        self.assertEqual(self.calls, [])
+
+    def test_radar_ideas_survive_a_merge(self):
+        from innosocial.store import merge
+        self.bot(self.t0).set_radar_ideas([{"idea": "Street price-guess"}], "blob-9")
+        ours = empty_state()
+        merged = merge(ours, self.state)
+        self.assertEqual(merged["radar"]["key"], "blob-9")
+
+    def test_story_waits_for_a_machine_with_ffmpeg(self):
+        p = self.bot(self.t0).add_story(self.img, "k", "Price anchor")
+        with mock.patch.object(botmod.shutil, "which", lambda name: None):
+            self.bot(p["scheduled_at"] + 5).tick()
+        self.assertEqual(self.state["posts"][p["id"]]["status"], "publishing")
+        self.assertEqual(self.tg.photos, [])
+        self.bot(p["scheduled_at"] + 600).tick()  # next run, ffmpeg available
+        self.assertEqual(self.state["posts"][p["id"]]["status"], "published")

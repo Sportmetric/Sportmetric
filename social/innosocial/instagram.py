@@ -74,10 +74,10 @@ class Instagram:
     def _me(self) -> dict:
         return request_json("GET", f"{IG_GRAPH}/{self.v}/me", headers=self._h(), params={"fields": "user_id,username"})
 
-    def create_container(self, video: Path, caption: str) -> str:
-        res = request_json("POST", f"{self.base}/{self.v}/{self.uid}/media", headers=self._h(), form={
-            "media_type": "REELS", "upload_type": "resumable", "caption": caption, "share_to_feed": "true",
-        })
+    def create_container(self, video: Path, caption: str, story: bool = False) -> str:
+        form = ({"media_type": "STORIES", "upload_type": "resumable"} if story else
+                {"media_type": "REELS", "upload_type": "resumable", "caption": caption, "share_to_feed": "true"})
+        res = request_json("POST", f"{self.base}/{self.v}/{self.uid}/media", headers=self._h(), form=form)
         cid = res.get("id")
         if not cid:
             raise InstagramError(f"no container id: {res}")

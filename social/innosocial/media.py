@@ -36,6 +36,25 @@ def frames(video: Path, out_dir: Path, duration: float, n: int = 5) -> list[str]
     return paths
 
 
+def image_to_story_video(image: Path, out: Path, seconds: int = 7) -> Path:
+    """A still 9:16 image -> a short 1080x1920 MP4 (slow zoom, silent audio track) that the Instagram API
+    can take as a video story by direct upload, so the image never needs a public link."""
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("ffmpeg is not installed")
+    frames_n = seconds * 30
+    vf = ("scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black,"
+          f"scale=2160:3840,zoompan=z='min(1+0.0004*on,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+          f":d={frames_n}:s=1080x1920:fps=30,format=yuv420p")
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(image),
+                        "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+                        "-vf", vf, "-t", str(seconds), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(out)],
+                       capture_output=True, text=True)
+    if r.returncode or not out.exists():
+        raise RuntimeError(f"could not make the story video: {r.stderr[-300:]}")
+    return out
+
+
 def avg_fps(video: Path) -> float:
     if not shutil.which("ffprobe"):
         return 0.0

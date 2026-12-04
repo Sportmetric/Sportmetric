@@ -10,6 +10,7 @@ Replies to a draft ("make it shorter", "Friday 19:00") are queued as instruction
 from __future__ import annotations
 
 import html
+import shutil
 import re
 import time
 from datetime import datetime, timedelta
@@ -93,8 +94,66 @@ class Bot:
     def video_path(self, p: dict) -> Path:
         path = self.cfg.work_dir / p["id"] / "video.mp4"
         if not path.exists():
-            self.tg.download(p["source"]["file_id"], path)
+            if p.get("kind") == "story":
+                img = self.tg.download(p["source"]["file_id"], self.cfg.work_dir / p["id"] / "story.png")
+                media.image_to_story_video(img, path)
+            else:
+                self.tg.download(p["source"]["file_id"], path)
         return path
+
+    # --- Radar story ads ------------------------------------------------------------
+    def next_story_slot(self) -> float:
+        """Earliest free story slot (STORY_SLOTS, local time) at least 20 minutes from now."""
+        taken = {round(p.get("scheduled_at") or 0) for p in self.state["posts"].values()
+                 if p.get("kind") == "story" and p["status"] not in ("rejected",)}
+        slots = [s.strip() for s in self.cfg.story_slots.split(",") if s.strip()]
+        day = datetime.fromtimestamp(self.now(), self.cfg.tz).replace(hour=0, minute=0, second=0, microsecond=0)
+        for d in range(60):
+            for s in slots:
+                h, m = (int(x) for x in s.split(":"))
+                t = (day + timedelta(days=d)).replace(hour=h, minute=m).timestamp()
+                if t >= self.now() + 20 * 60 and round(t) not in taken:
+                    return t
+        return self.now() + 3600
+
+    def add_story(self, image: Path, key: str, title: str = "", mode: str | None = None) -> dict:
+        """A story ad approved in the Radar dashboard: queue it as already approved (the Radar approval is the
+        owner's OK) for the next story slot. The same Radar ad (key) is never queued twice."""
+        for p in self.state["posts"].values():
+            if p.get("radar_key") == key:
+                return p
+        mode = (mode or self.cfg.story_mode).lower()
+        data = image.read_bytes()
+        doc = self.tg.send_document(image.name or "story.png", data, caption=f"📸 Radar story: {title}"[:1000],
+                                    silent=True, mime="image/png")
+        file_id = (doc.get("document") or {}).get("file_id") or ((doc.get("photo") or [{}])[-1]).get("file_id")
+        if not file_id:
+            raise RuntimeError("Telegram didn't return a file id for the story image")
+        self.state["seq"] += 1
+        pid = f"P{self.state['seq']}"
+        p = {"id": pid, "kind": "story", "status": "approved", "created_at": self.now(), "note": title,
+             "targets": ["instagram"], "radar_key": key, "story_mode": mode,
+             "source": {"file_id": file_id, "kind": "image"}, "video_message_id": doc.get("message_id"),
+             "caption": "", "scheduled_at": self.next_story_slot(), "instructions": [], "platforms": {},
+             "preview_message_id": None, "prompt_message_ids": []}
+        self.state["posts"][pid] = p
+        self.log(p, f"story from Radar ({mode})")
+        how = "uploads by itself" if mode == "auto" else "I'll send it to you to post with music"
+        m = self.tg.send(self.preview_text(p) + f"\n\n<i>Approved in Radar - {how}.</i>", buttons=self.buttons(p),
+                         silent=True)
+        p["preview_message_id"] = m["message_id"]
+        return p
+
+    def set_radar_ideas(self, ideas: list, key: str) -> None:
+        """This week's Radar post ideas, kept in the queue file so Mission Control can show them."""
+        self.state["radar"] = {"key": key, "ideas": ideas, "updated_at": self.now()}
+
+    def _story_by_hand(self, p: dict, st: dict, why: str) -> None:
+        self.tg.send_photo(p["source"]["file_id"],
+                           f"📸 <b>{p['id']}: time for this story.</b> {why}\nSave the image, open Instagram → "
+                           "Your story → pick it → add music (Instagram suggests songs) → Share.")
+        st.update(status="done", note="sent to you to post by hand")
+        self.log(p, "story sent to owner to post by hand")
 
     def booked(self) -> list[dict]:
         return [{"id": p["id"], "at": self.fmt_time(p.get("scheduled_at")), "status": p["status"],
@@ -314,6 +373,11 @@ class Bot:
         return None
 
     def preview_text(self, p: dict) -> str:
+        if p.get("kind") == "story":
+            head = {"approved": "📸 <b>Story {id}</b> scheduled", "published": "🎉 <b>Story {id} is up</b>",
+                    "rejected": "❌ <b>Story {id} cancelled</b>", "failed": "⚠️ <b>Story {id} failed</b>"}.get(
+                p["status"], "📸 <b>Story {id}</b>").format(id=p["id"])
+            return f"{head}\n🕒 {self.fmt_time(p.get('scheduled_at'))}\n📱 Instagram Stories\n\n{esc(p.get('note', ''))}"
         head = {"awaiting_approval": "📝 <b>Draft {id}</b> - waiting for your approval",
                 "approved": "✅ <b>{id} approved</b>", "rejected": "❌ <b>{id} rejected</b>",
                 "published": "🎉 <b>{id} published</b>", "failed": "⚠️ <b>{id} failed</b>"}.get(
@@ -423,14 +487,31 @@ class Bot:
         self.refresh_preview(p)
 
     def _instagram(self, p: dict, st: dict) -> None:
+        story = p.get("kind") == "story"
+        if story and p.get("story_mode") == "remind":
+            return self._story_by_hand(p, st, "Post it yourself to add Instagram's music.")
         ig = self.instagram()
         if st["status"] == "publishing" and not st.get("container_id"):
             raise InstagramError("a previous run was interrupted mid-publish; check Instagram before retrying")
+        if story and not st.get("container_id") and not shutil.which("ffmpeg"):
+            st["status"] = "pending"  # this machine can't make the video; the 10-minute check (with ffmpeg) will
+            return
         if not st.get("container_id"):
             st["status"] = "publishing"
-            st["container_id"] = ig.create_container(self.video_path(p), p["caption"])
+            try:
+                st["container_id"] = ig.create_container(self.video_path(p), p["caption"], story=True) if story else \
+                    ig.create_container(self.video_path(p), p["caption"])
+            except Exception as e:
+                if not story:
+                    raise
+                return self._story_by_hand(p, st, f"Instagram didn't take it automatically ({str(e)[:120]}).")
             st["status"] = "processing"
-        code = ig.wait_ready(st["container_id"])
+        try:
+            code = ig.wait_ready(st["container_id"])
+        except Exception as e:
+            if not story:
+                raise
+            return self._story_by_hand(p, st, f"Instagram couldn't process it ({str(e)[:120]}).")
         if code != "FINISHED":
             st["status"] = "processing"
             return
@@ -515,12 +596,16 @@ class Bot:
         self.renew_instagram_token()
         self.publish_due()
         for p in self.state["posts"].values():
+            if p.get("kind") == "story" and p["status"] == "new":
+                continue
             if p["status"] == "new":
                 self.report["needs_draft"].append({"id": p["id"]} if quick else self.prepare_draft_inputs(p))
             elif p["instructions"] and p["status"] not in FINAL:
                 self.report["needs_revision"].append({
                     "id": p["id"], "caption": p["caption"], "scheduled_at": self.fmt_time(p.get("scheduled_at")),
                     "note": p.get("note", ""), "instructions": p["instructions"]})
+        self.report["radar"] = {"story_keys": sorted(p["radar_key"] for p in self.state["posts"].values() if p.get("radar_key")),
+                                "ideas_key": (self.state.get("radar") or {}).get("key")}
         self.report["booked"] = self.booked()
         self.report["now"] = self.fmt_time(self.now())
         self.report["timezone"] = self.cfg.timezone

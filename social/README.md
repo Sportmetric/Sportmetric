@@ -81,3 +81,17 @@ session on the "InnoMetrics social" environment.
 
 ## Telegram commands
 `/queue` upcoming posts · `/help` how it works. Reply to a draft with any change in plain English.
+
+
+## Instagram stories from the Innometrics Radar
+
+Story ads you **approve in the Radar dashboard** are picked up by the hourly run and queued as approved for the next
+story slot (`STORY_SLOTS`, default 12:30 and 18:30, one per slot). You get a message here with the time and the usual
+🚀 Post now / 🕒 Time / ❌ Cancel buttons.
+
+- `STORY_MODE=auto` (default): the image becomes a 7-second 1080×1920 story video (slow zoom) and is uploaded directly,
+  with no public link. If Instagram refuses it, the bot sends you the image to post by hand instead.
+- `STORY_MODE=remind`: at the time, the bot sends you the image to post yourself, so you can add Instagram's suggested music.
+  (Instagram doesn't let apps add songs from its music library.)
+
+The week's Radar post ideas are stored in the queue file too, and Mission Control shows them in its Content Studio.

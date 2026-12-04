@@ -38,6 +38,8 @@ def merge(ours: dict, theirs: dict) -> dict:
         if pid not in posts or _last_change(p) >= _last_change(posts[pid]):
             posts[pid] = p
     out["posts"] = posts
+    if (theirs.get("radar") or {}).get("updated_at", 0) > (ours.get("radar") or {}).get("updated_at", 0):
+        out["radar"] = theirs["radar"]
     return out
 
 

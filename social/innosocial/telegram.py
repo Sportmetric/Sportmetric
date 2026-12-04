@@ -93,10 +93,10 @@ class Telegram:
         dest.write_bytes(data)
         return dest
 
-    def send_document(self, filename: str, data: bytes, caption: str = "", silent=True) -> dict:
+    def send_document(self, filename: str, data: bytes, caption: str = "", silent=True, mime: str = "application/json") -> dict:
         body, ctype = multipart(
             {"chat_id": str(self.chat_id), "caption": caption, "disable_notification": "true" if silent else "false"},
-            {"document": (filename, data, "application/json")},
+            {"document": (filename, data, mime)},
         )
         try:
             res = json.loads(request("POST", f"{API}/bot{self.token}/sendDocument", data=body,
@@ -106,6 +106,10 @@ class Telegram:
         if not res.get("ok"):
             raise TelegramError(f"sendDocument: {res}")
         return res["result"]
+
+    def send_photo(self, file_id: str, caption: str = "") -> dict:
+        """Re-send an image already in the chat (by its file id) as a photo, so it can be saved to the phone."""
+        return self.call("sendPhoto", chat_id=self.chat_id, photo=file_id, caption=caption[:1000], parse_mode="HTML")
 
     def get_chat(self) -> dict:
         return self.call("getChat", chat_id=self.chat_id)

@@ -49,6 +49,11 @@ class Config:
         default_factory=lambda: [p.strip() for p in _env("PLATFORMS", "instagram,tiktok,youtube").split(",") if p.strip()]
     )
     timezone: str = field(default_factory=lambda: _env("TIMEZONE", "Europe/Athens"))
+    # Radar story ads: "auto" uploads them to Instagram Stories; "remind" sends you the image at the
+    # scheduled time to post yourself (so you can add Instagram's suggested music).
+    story_mode: str = field(default_factory=lambda: _env("STORY_MODE", "auto").lower())
+    # Times of day for Radar stories (local time), one story per slot.
+    story_slots: str = field(default_factory=lambda: _env("STORY_SLOTS", "12:30,18:30"))
     work_dir: Path = field(
         default_factory=lambda: Path(_env("INNOSOCIAL_WORK_DIR") or Path(__file__).resolve().parent.parent / ".work")
     )
@@ -84,6 +89,8 @@ class Config:
             out.append("YouTube: YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET not set - YouTube will be skipped")
         if "tiktok" in self.platforms and not self.tiktok_ready():
             out.append("TikTok: TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET / TIKTOK_REFRESH_TOKEN not set - TikTok will be skipped")
+        if self.story_mode not in ("auto", "remind"):
+            out.append(f"STORY_MODE must be 'auto' or 'remind', got {self.story_mode!r}")
         if self.tiktok_mode not in ("draft", "direct"):
             out.append(f"TIKTOK_MODE must be 'draft' or 'direct', got {self.tiktok_mode!r}")
         return out

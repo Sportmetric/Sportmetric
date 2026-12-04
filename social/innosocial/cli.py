@@ -35,6 +35,14 @@ def main(argv=None) -> int:
     g.add_argument("--caption-file")
     pr.add_argument("--time", help="'YYYY-MM-DD HH:MM' in the configured timezone (default: keep current)")
     sub.add_parser("status", help="print the queue (JSON)")
+    st = sub.add_parser("add-story", help="queue a story ad approved in the Radar dashboard (PNG, 9:16)")
+    st.add_argument("image")
+    st.add_argument("--key", required=True, help="the Radar ad's id, so it is never queued twice")
+    st.add_argument("--title", default="")
+    st.add_argument("--mode", choices=["auto", "remind"], help="default: STORY_MODE")
+    ri = sub.add_parser("radar-ideas", help="store this week's Radar post ideas (JSON list) for Mission Control")
+    ri.add_argument("file")
+    ri.add_argument("--key", required=True, help="the ideas file's id, so the same week isn't stored twice")
     sub.add_parser("notify-error", help="send a message from stdin to the Telegram chat")
     au = sub.add_parser("auth", help="connect an account: prints a sign-in link; then run again with --code")
     au.add_argument("platform", choices=["instagram", "youtube", "tiktok"])
@@ -61,6 +69,15 @@ def main(argv=None) -> int:
             cap = Path(a.caption_file).read_text() if a.caption_file else a.caption
             p = bot.propose(a.post_id, cap, a.time)
             out = {"ok": True, "id": p["id"], "scheduled": bot.fmt_time(p["scheduled_at"])}
+        elif a.cmd == "add-story":
+            p = bot.add_story(Path(a.image), a.key, a.title, a.mode)
+            out = {"ok": True, "id": p["id"], "scheduled": bot.fmt_time(p["scheduled_at"]), "mode": p.get("story_mode")}
+        elif a.cmd == "radar-ideas":
+            ideas = json.loads(Path(a.file).read_text())
+            if not isinstance(ideas, list):
+                sys.exit("radar-ideas expects a JSON list")
+            bot.set_radar_ideas(ideas, a.key)
+            out = {"ok": True, "ideas": len(ideas)}
         else:
             out = {"posts": state["posts"], "booked": bot.booked()}
     finally:
